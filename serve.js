@@ -1,6 +1,6 @@
-// Tiny static server for local development: node scripts/serve.js [port]
+// Tiny static server for local development: node serve.js [port]
 const http = require('http'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..'), port = Number(process.argv[2]) || 8765;
+const root = __dirname, port = Number(process.argv[2]) || 8765;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 http.createServer((req, res) => {
   let p = path.normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^(\.\.[\/\\])+/, '');

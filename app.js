@@ -103,7 +103,7 @@
       }
     } catch (e) { S.logError(e, 'auto-diag'); }
 
-    if ('serviceWorker' in navigator && /^https?:$/.test(root.location.protocol)) {
+    if (!root.SUGO_STANDALONE && 'serviceWorker' in navigator && /^https?:$/.test(root.location.protocol)) {
       navigator.serviceWorker.register('sw.js').catch((e) => S.logError(e, 'sw'));
     }
   }

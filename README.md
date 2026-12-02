@@ -9,11 +9,16 @@ Plain HTML + CSS + JavaScript. **No build step, no dependencies, no server.** Al
 ```bash
 # option 1 – just open index.html in a browser
 # option 2 – local server
-node scripts/serve.js        # http://localhost:8765
+node serve.js                # http://localhost:8765
 ```
 
 ### Deploy on GitHub Pages
-Push to GitHub, then **Settings → Pages → Source: GitHub Actions**. `.github/workflows/pages.yml` publishes the app on every push to `main`.
+1. Upload **every file** from this folder to the **root** of your repository (all files side by side – there are no sub-folders on purpose).
+2. **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)`** → Save.
+3. Open `https://<user>.github.io/<repo>/` after about a minute.
+
+Quickest alternative: upload only **`sugo-standalone.html`** and rename it to `index.html` – the whole app is in that one file.
+If a file is missing, Sugo shows which one instead of a blank page.
 
 ## Features
 
@@ -42,25 +47,26 @@ Settings → **Run diagnostics** (also runs quietly once a day):
 
 **Copy bug report** puts a plain-text report (counts only, no money data) on the clipboard; **Undo last fix** restores the exact pre-fix state.
 
-## Project layout
+## Project layout (flat – everything in one folder)
 
 ```
-index.html  sw.js  manifest.webmanifest
-css/style.css
-js/util.js  i18n.js  model.js  analyst.js     pure logic (also run by Node tests)
-js/store.js  charts.js  ui.js  flows.js        persistence, SVG charts, sheets/forms
-js/views-main.js  views-chart-settings.js      pages
-js/diagnostics.js  app.js                      agent, router
-tests/core.test.js   tests/e2e.py              unit tests (Node) + browser test (Playwright)
+index.html  style.css  sw.js  manifest.webmanifest  icon.svg
+util.js  i18n.js  model.js  analyst.js     pure logic (also run by Node tests)
+store.js  charts.js  ui.js  flows.js        persistence, SVG charts, sheets/forms
+views-main.js  views-chart-settings.js      pages
+diagnostics.js  app.js                      agent, router
+core.test.js  e2e.py                        unit tests (Node) + browser test (Playwright)
+serve.js  build-standalone.js               dev server, single-file builder
 ```
 
 ## Tests
 
 ```bash
-npm test                         # 15 unit tests, Node >= 18, no installs
-node scripts/serve.js 8765 &     # then:
+npm test                         # 16 unit tests, Node >= 18, no installs
+node serve.js 8765 &             # then:
 pip install playwright && python -m playwright install chromium
-python3 tests/e2e.py             # ~54 browser checks (set CHROME=/path/to/chrome to use an installed browser)
+python3 e2e.py                   # ~54 browser checks (set CHROME=/path/to/chrome to use an installed browser)
+npm run build                    # regenerate sugo-standalone.html after editing code
 ```
 
 ## Notes

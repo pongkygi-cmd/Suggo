@@ -6,10 +6,11 @@
   <meta name="theme-color" content="#0a1114">
   <meta name="description" content="Sugo – money monitoring with an AI analyst, 50/20/15/10/5 budget plan, savings, wish list and debt tracking.">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
   <title>Sugo – money monitoring</title>
-  <link rel="stylesheet" href="css/style.css">
+  <script>window.__missing = [];</script>
+  <link rel="stylesheet" href="style.css" onerror="__missing.push('style.css')">
 </head>
 <body>
   <div id="app" data-route="home">
@@ -20,17 +21,30 @@
     <div id="toast" class="toast" role="status"></div>
   </div>
   <noscript>Sugo needs JavaScript to run.</noscript>
-  <script src="js/util.js"></script>
-  <script src="js/i18n.js"></script>
-  <script src="js/model.js"></script>
-  <script src="js/analyst.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/charts.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/flows.js"></script>
-  <script src="js/views-main.js"></script>
-  <script src="js/views-chart-settings.js"></script>
-  <script src="js/diagnostics.js"></script>
-  <script src="js/app.js"></script>
+  <script src="util.js" onerror="__missing.push(this.getAttribute('src'))"></script>
+  <script src="i18n.js" onerror="__missing.push(this.getAttribute('src'))"></script>
+  <script src="model.js" onerror="__missing.push(this.getAttribute('src'))"></script>
+  <script src="analyst.js" onerror="__missing.push(this.getAttribute('src'))"></script>
+  <script src="store.js" onerror="__missing.push(this.getAttribute('src'))"></script>
+  <script src="charts.js" onerror="__missing.push(this.getAttribute('src'))"></script>
+  <script src="ui.js" onerror="__missing.push(this.getAttribute('src'))"></script>
+  <script src="flows.js" onerror="__missing.push(this.getAttribute('src'))"></script>
+  <script src="views-main.js" onerror="__missing.push(this.getAttribute('src'))"></script>
+  <script src="views-chart-settings.js" onerror="__missing.push(this.getAttribute('src'))"></script>
+  <script src="diagnostics.js" onerror="__missing.push(this.getAttribute('src'))"></script>
+  <script src="app.js" onerror="__missing.push(this.getAttribute('src'))"></script>
+  <script>
+    /* Load guard: if files were uploaded to the wrong place, say exactly what is missing instead of a blank page. */
+    (function () {
+      var ok = window.Sugo && window.Sugo.app && window.Sugo.views && window.Sugo.diag;
+      if (ok && !__missing.length) return;
+      var list = __missing.length ? __missing.join(', ') : 'one of the .js files failed to run (open the browser console)';
+      var d = document.getElementById('app');
+      d.innerHTML = '<div style="padding:28px;font:16px/1.5 system-ui,sans-serif;color:#f4f6f2"><h2 style="color:#d4f545">Sugo could not start</h2>' +
+        '<p>Missing or broken file(s): <b>' + list + '</b></p>' +
+        '<p>All files must sit in the <b>same folder</b> as index.html (no sub-folders). Upload every file from the zip to the repository root.</p>' +
+        '<p style="opacity:.8">Semua file harus berada di folder yang sama dengan index.html (tanpa sub-folder).</p></div>';
+    })();
+  </script>
 </body>
 </html>

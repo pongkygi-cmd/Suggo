@@ -1,5 +1,5 @@
 """End-to-end test in a real browser.  Needs: pip install playwright (+ a Chromium/Chrome).
-Run:  python3 -m http.server 8765 &  then  python3 tests/e2e.py   (set CHROME=/path/to/chrome if needed)"""
+Run:  python3 -m http.server 8765 &  then  python3 e2e.py   (set CHROME=/path/to/chrome if needed)"""
 import os, sys, json, base64, tempfile
 from playwright.sync_api import sync_playwright
 

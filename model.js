@@ -4,7 +4,7 @@
   const U = (root.Sugo && root.Sugo.util) || require('./util.js');
   const M = {};
 
-  M.VERSION = '1.0.0';
+  M.VERSION = '1.0.1';
   M.SCHEMA = 1;
 
   /* ---- budget plan (the 50/20/15/10/5 rule) ---- */

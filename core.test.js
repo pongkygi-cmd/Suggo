@@ -1,12 +1,12 @@
 'use strict';
-// Run with: node tests/core.test.js   (Node 18+, no dependencies)
+// Run with: node core.test.js   (Node 18+, no dependencies)
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const U = require('../js/util.js');
-const I = require('../js/i18n.js');
-const M = require('../js/model.js');
-const A = require('../js/analyst.js');
+const U = require('./util.js');
+const I = require('./i18n.js');
+const M = require('./model.js');
+const A = require('./analyst.js');
 
 let passed = 0;
 const test = (name, fn) => { try { fn(); passed++; console.log('  ok  ' + name); } catch (e) { console.error('FAIL  ' + name + '\n' + (e.stack || e)); process.exitCode = 1; } };
@@ -148,8 +148,8 @@ test('i18n: both languages have identical keys and no empty strings', () => {
 });
 
 test('i18n: every translation key used in the source exists', () => {
-  const dir = path.join(__dirname, '..', 'js');
-  const src = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+  const dir = __dirname;
+  const src = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && !/\.test\.js$|^serve\.js$|^sw\.js$|^build/.test(f)).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
   const used = new Set();
   for (const m of src.matchAll(/\bt\(\s*'([a-zA-Z0-9_]+)'/g)) if (!m[1].endsWith('_')) used.add(m[1]);
   // dynamic families
@@ -161,7 +161,7 @@ test('i18n: every translation key used in the source exists', () => {
   M.BUILTIN_METHODS.forEach((c) => used.add('m_' + c));
   ['healthy', 'caution', 'unhealthy', 'unknown'].forEach((l) => { used.add('v_' + l); used.add('vd_' + l); });
   ['plan', 'expenses', 'income'].forEach((k) => used.add('tab_' + k));
-  require('../js/analyst.js');
+  require('./analyst.js');
   ['noBase', 'needs', 'saving', 'emergency', 'charity', 'fun', 'flow', 'dailyOver', 'debtLoad', 'overdue'].forEach((x) => { used.add('f_' + x); used.add('s_' + x); });
   for (const m of fs.readFileSync(path.join(dir, 'model.js'), 'utf8').matchAll(/bad\('([a-z_]+)'/g)) used.add('fix_' + m[1]);
   used.add('fix_state_reset');
@@ -170,7 +170,7 @@ test('i18n: every translation key used in the source exists', () => {
 });
 
 test('every finding id emitted by the analyst has a message', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'analyst.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, 'analyst.js'), 'utf8');
   const ids = new Set([...src.matchAll(/add\('([A-Za-z]+)'/g)].map((m) => m[1]));
   ['saving', 'emergency', 'charity'].forEach((k) => ids.add(k));
   ids.forEach((x) => { assert.ok('f_' + x in I.dict.en, 'f_' + x); assert.ok('s_' + x in I.dict.en, 's_' + x); });
@@ -183,6 +183,23 @@ test('monthSummary counts debt payments as needs and wish money as saving', () =
   s.wishes = [{ id: 'w', name: 'Bike', target: 500, contribs: [{ id: 'p', amount: 60, ts, account: null }] }];
   const m = M.monthSummary(M.repair(s).state, '2026-11');
   assert.equal(m.buckets.needs, 100); assert.equal(m.buckets.saving, 60); assert.equal(m.byCat.debt, 100);
+});
+
+test('packaging: every file referenced by index.html, sw.js and the manifest exists next to index.html', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const refs = [...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map((m) => m[1]).filter((r) => !/^https?:/.test(r));
+  const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
+  const assets = [...(sw.match(/ASSETS = \[([\s\S]*?)\]/)[1]).matchAll(/'([^']+)'/g)].map((m) => m[1]).filter((a) => a !== './');
+  const man = JSON.parse(fs.readFileSync(path.join(__dirname, 'manifest.webmanifest'), 'utf8'));
+  const all = new Set(refs.concat(assets, man.icons.map((i) => i.src)));
+  assert.ok(all.size >= 15, 'found ' + all.size);
+  const missing = [...all].filter((f) => !fs.existsSync(path.join(__dirname, f)));
+  assert.deepEqual(missing, []);
+  // flat layout: no sub-folder references at all
+  assert.deepEqual([...all].filter((f) => f.includes('/')), []);
+  // every script in index.html is cached by the service worker
+  const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(scripts.filter((x) => !assets.includes(x)), []);
 });
 
 console.log(`\n${passed} tests passed` + (process.exitCode ? ' — SOME FAILED' : ''));

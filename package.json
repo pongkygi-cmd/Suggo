@@ -1,13 +1,14 @@
 {
   "name": "sugo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Sugo – money monitoring app with an AI analyst, 50/20/15/10/5 plan, savings, wish list and debt tracking. No dependencies.",
   "private": true,
   "license": "MIT",
   "scripts": {
-    "start": "node scripts/serve.js",
-    "test": "node tests/core.test.js",
-    "test:e2e": "python3 tests/e2e.py"
+    "start": "node serve.js",
+    "test": "node core.test.js",
+    "build": "node build-standalone.js",
+    "test:e2e": "python3 e2e.py"
   },
   "engines": { "node": ">=18" }
 }
