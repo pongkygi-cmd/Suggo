@@ -33,6 +33,7 @@ test('default and demo states survive repair unchanged (no false fixes)', () => 
   assert.deepEqual(M.repair(M.defaultState()).applied, []);
   const demo = M.demoState(new Date('2026-12-02T14:00:00+07:00').getTime());
   assert.deepEqual(M.repair(demo).applied, []);
+  assert.ok(demo.accounts.every((a) => M.accountBalance(demo, a.id) > 0), 'demo accounts stay positive');
   assert.ok(demo.tx.length > 50 && demo.debts.length === 5 && demo.accounts.length === 6);
 });
 

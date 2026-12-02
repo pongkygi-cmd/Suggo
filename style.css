@@ -50,8 +50,13 @@ h1, h2, h3, h4, p { margin: 0; }
 .mini time { font-size: 13px; opacity: .8; } .mini b { color: #fff; min-width: 84px; text-align: right; }
 .empty-dark { color: rgba(45, 58, 82, .85); font-weight: 600; }
 .acc-list { margin-top: 14px; display: flex; flex-direction: column; gap: 2px; }
-.acc-row { display: grid; grid-template-columns: 1fr 10px auto; gap: 8px; width: 100%; padding: 5px 4px; color: #fff; font-size: 18px; font-weight: 600; }
-.acc-row b { font-weight: 700; text-align: right; }
+.acc-row { display: grid; grid-template-columns: minmax(0, 42%) 14px minmax(0, 1fr); align-items: baseline; width: 100%; padding: 5px 4px; color: #fff; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.acc-row .acc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-row i { font-style: normal; text-align: center; opacity: .85; }
+.acc-row b { font-weight: 700; text-align: left; white-space: nowrap; }
+.card-tools { display: inline-flex; align-items: center; gap: 4px; }
+.eye { width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; background: rgba(255, 255, 255, .16); }
+.card .card-top[role=button] { cursor: pointer; }
 .link { color: var(--lime); font-weight: 600; padding: 8px 4px; font-size: 14px; } .link.dark { color: #fff; } .card.blue .link { color: #fff; opacity: .9; }
 
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -61,7 +66,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .tile.lime { background: var(--lime); color: #2d3a52; } .tile.navy { background: var(--navy); color: #fff; }
 .tile.blue { background: var(--blue); color: #fff; } .tile.coral { background: var(--coral); color: var(--navy); }
 .tile-num { font-size: clamp(21px, 6.2vw, 27px); font-weight: 800; line-height: 1.1; word-break: break-word; } .tile-num.sm { font-size: clamp(17px, 5vw, 21px); }
-.tile-line { display: flex; justify-content: space-between; font-size: 13px; color: #3d56d1; font-weight: 600; gap: 6px; }
+.tile-line { display: flex; justify-content: space-between; font-size: 12px; white-space: nowrap; color: #3d56d1; font-weight: 600; gap: 6px; }
 .tile-title { font-size: 21px; font-weight: 800; line-height: 1.15; } .tile-sub { font-size: 13px; font-weight: 600; opacity: .9; }
 .tile .meter { margin-top: auto; height: 10px; }
 .row2 .tile.lime h3, .row2 .tile.navy h3 { font-size: 15px; }

@@ -52,6 +52,8 @@
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     sparkle: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff: '<path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.6 7.6C3.9 9.3 2 12 2 12s4 7 10 7c1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   };
   ui.icon = (name, size) => `<svg class="ic" viewBox="0 0 24 24" width="${size || 20}" height="${size || 20}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || P.tag}</svg>`;
 
@@ -64,6 +66,11 @@
     const v = Number.isFinite(n) ? n : 0;
     const sign = v < 0 ? '-' : signed && v > 0 ? '+' : '';
     return sign + sym + ui.num(v);
+  };
+  /** Masked amount for the "hide balance" eye. */
+  ui.masked = () => {
+    const cur = (S.get().settings.currency || '').trim();
+    return (cur.length > 1 ? cur + ' ' : cur) + '••••••';
   };
   ui.date = (key) => {
     if (!U.isDayKey(key)) return '';
@@ -144,6 +151,7 @@
       try { r = opt.onSubmit ? opt.onSubmit(form, close) : true; } catch (ex) { S.logError(ex, 'sheet:' + opt.title); r = t('err_generic'); }
       if (typeof r === 'string') { err.textContent = r; err.hidden = false; } else if (r !== false) close();
     });
+    form.querySelectorAll('[data-seg]').forEach((seg) => ui.wireSeg(form, seg.dataset.seg));
     if (opt.onMount) { try { opt.onMount(form, close, wrap); } catch (ex) { S.logError(ex, 'sheet-mount:' + opt.title); } }
     const first = form.querySelector('input:not([type=hidden]):not([type=file]), select');
     if (first && !opt.noFocus) setTimeout(() => { try { first.focus({ preventScroll: true }); } catch (_) { /* ignore */ } }, 50);

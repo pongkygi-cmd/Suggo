@@ -60,8 +60,13 @@ h1, h2, h3, h4, p { margin: 0; }
 .mini time { font-size: 13px; opacity: .8; } .mini b { color: #fff; min-width: 84px; text-align: right; }
 .empty-dark { color: rgba(45, 58, 82, .85); font-weight: 600; }
 .acc-list { margin-top: 14px; display: flex; flex-direction: column; gap: 2px; }
-.acc-row { display: grid; grid-template-columns: 1fr 10px auto; gap: 8px; width: 100%; padding: 5px 4px; color: #fff; font-size: 18px; font-weight: 600; }
-.acc-row b { font-weight: 700; text-align: right; }
+.acc-row { display: grid; grid-template-columns: minmax(0, 42%) 14px minmax(0, 1fr); align-items: baseline; width: 100%; padding: 5px 4px; color: #fff; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.acc-row .acc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-row i { font-style: normal; text-align: center; opacity: .85; }
+.acc-row b { font-weight: 700; text-align: left; white-space: nowrap; }
+.card-tools { display: inline-flex; align-items: center; gap: 4px; }
+.eye { width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; background: rgba(255, 255, 255, .16); }
+.card .card-top[role=button] { cursor: pointer; }
 .link { color: var(--lime); font-weight: 600; padding: 8px 4px; font-size: 14px; } .link.dark { color: #fff; } .card.blue .link { color: #fff; opacity: .9; }
 
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -71,7 +76,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .tile.lime { background: var(--lime); color: #2d3a52; } .tile.navy { background: var(--navy); color: #fff; }
 .tile.blue { background: var(--blue); color: #fff; } .tile.coral { background: var(--coral); color: var(--navy); }
 .tile-num { font-size: clamp(21px, 6.2vw, 27px); font-weight: 800; line-height: 1.1; word-break: break-word; } .tile-num.sm { font-size: clamp(17px, 5vw, 21px); }
-.tile-line { display: flex; justify-content: space-between; font-size: 13px; color: #3d56d1; font-weight: 600; gap: 6px; }
+.tile-line { display: flex; justify-content: space-between; font-size: 12px; white-space: nowrap; color: #3d56d1; font-weight: 600; gap: 6px; }
 .tile-title { font-size: 21px; font-weight: 800; line-height: 1.15; } .tile-sub { font-size: 13px; font-weight: 600; opacity: .9; }
 .tile .meter { margin-top: auto; height: 10px; }
 .row2 .tile.lime h3, .row2 .tile.navy h3 { font-size: 15px; }
@@ -272,6 +277,7 @@ h1, h2, h3, h4, p { margin: 0; }
   'use strict';
 
   const en = {
+    hide_balance: 'Hide balance', show_balance: 'Show balance', collapse: 'Collapse', expand: 'Expand',
     nav_home: 'Home', nav_chart: 'Chart', nav_cashflow: 'Cash flow', nav_settings: 'Settings',
     add: 'Add', transfer: 'Transfer', request: 'Request',
     close: 'Close', save: 'Save', saved: 'Saved', deleted: 'Deleted', delete: 'Delete', edit: 'Edit', back: 'Back', none: 'None',
@@ -371,6 +377,7 @@ h1, h2, h3, h4, p { margin: 0; }
   };
 
   const id = {
+    hide_balance: 'Sembunyikan saldo', show_balance: 'Tampilkan saldo', collapse: 'Ciutkan', expand: 'Buka',
     nav_home: 'Beranda', nav_chart: 'Grafik', nav_cashflow: 'Arus kas', nav_settings: 'Pengaturan',
     add: 'Tambah', transfer: 'Transfer', request: 'Tagih',
     close: 'Tutup', save: 'Simpan', saved: 'Tersimpan', deleted: 'Dihapus', delete: 'Hapus', edit: 'Ubah', back: 'Kembali', none: 'Tidak ada',
@@ -529,7 +536,7 @@ h1, h2, h3, h4, p { margin: 0; }
   /* ---- default state ---- */
   M.defaultState = () => ({
     v: M.SCHEMA,
-    settings: { lang: 'en', currency: 'Rp.', dailyLimit: 200000, salary: 0, onboarded: false },
+    settings: { lang: 'en', currency: 'Rp.', dailyLimit: 200000, salary: 0, onboarded: false, hideBalance: false, expenseCollapsed: false },
     accounts: [{ id: 'acc_cash', name: 'Cash', type: 'cash', opening: 0 }],
     methods: M.BUILTIN_METHODS.map((id) => ({ id, name: id, builtin: true })),
     tx: [],
@@ -566,6 +573,8 @@ h1, h2, h3, h4, p { margin: 0; }
     const sal = num(st.salary);
     out.settings.salary = sal >= 0 ? sal : (st.salary !== undefined && bad('settings'), 0);
     out.settings.onboarded = !!st.onboarded;
+    out.settings.hideBalance = !!st.hideBalance;
+    out.settings.expenseCollapsed = !!st.expenseCollapsed;
 
     // accounts
     const accSet = new Set();
@@ -786,9 +795,9 @@ h1, h2, h3, h4, p { margin: 0; }
       { id: 'acc_bca', name: 'BCA', type: 'bank', opening: 4200000 },
       { id: 'acc_sea', name: 'SEA Bank', type: 'bank', opening: 1800000 },
       { id: 'acc_mandiri', name: 'Mandiri', type: 'bank', opening: 900000 },
-      { id: 'acc_gopay', name: 'Gopay', type: 'ewallet', opening: 150000 },
-      { id: 'acc_dana', name: 'Dana', type: 'ewallet', opening: 250000 },
-      { id: 'acc_cash', name: 'Cash', type: 'cash', opening: 300000 },
+      { id: 'acc_gopay', name: 'Gopay', type: 'ewallet', opening: 1200000 },
+      { id: 'acc_dana', name: 'Dana', type: 'ewallet', opening: 2500000 },
+      { id: 'acc_cash', name: 'Cash', type: 'cash', opening: 1200000 },
     ];
     s.methods.push({ id: 'm_shopeepay', name: 'ShopeePay', builtin: false });
     s.pots = [{ id: 'pot_sea', name: 'SEA Bank' }, { id: 'pot_cash', name: 'Cash' }];
@@ -1178,6 +1187,8 @@ h1, h2, h3, h4, p { margin: 0; }
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     sparkle: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff: '<path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.6 7.6C3.9 9.3 2 12 2 12s4 7 10 7c1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   };
   ui.icon = (name, size) => `<svg class="ic" viewBox="0 0 24 24" width="${size || 20}" height="${size || 20}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || P.tag}</svg>`;
 
@@ -1190,6 +1201,11 @@ h1, h2, h3, h4, p { margin: 0; }
     const v = Number.isFinite(n) ? n : 0;
     const sign = v < 0 ? '-' : signed && v > 0 ? '+' : '';
     return sign + sym + ui.num(v);
+  };
+  /** Masked amount for the "hide balance" eye. */
+  ui.masked = () => {
+    const cur = (S.get().settings.currency || '').trim();
+    return (cur.length > 1 ? cur + ' ' : cur) + '••••••';
   };
   ui.date = (key) => {
     if (!U.isDayKey(key)) return '';
@@ -1270,6 +1286,7 @@ h1, h2, h3, h4, p { margin: 0; }
       try { r = opt.onSubmit ? opt.onSubmit(form, close) : true; } catch (ex) { S.logError(ex, 'sheet:' + opt.title); r = t('err_generic'); }
       if (typeof r === 'string') { err.textContent = r; err.hidden = false; } else if (r !== false) close();
     });
+    form.querySelectorAll('[data-seg]').forEach((seg) => ui.wireSeg(form, seg.dataset.seg));
     if (opt.onMount) { try { opt.onMount(form, close, wrap); } catch (ex) { S.logError(ex, 'sheet-mount:' + opt.title); } }
     const first = form.querySelector('input:not([type=hidden]):not([type=file]), select');
     if (first && !opt.noFocus) setTimeout(() => { try { first.focus({ preventScroll: true }); } catch (_) { /* ignore */ } }, 50);
@@ -1741,27 +1758,31 @@ h1, h2, h3, h4, p { margin: 0; }
       const open = s.debts.filter((d) => d.dir === 'owe' && M.debtRemaining(d) > 0);
       const owedTotal = U.sum(open, (d) => M.debtRemaining(d));
 
+      const hide = s.settings.hideBalance;
+      const collapsedExp = s.settings.expenseCollapsed;
       const accounts = st.showAccounts
-        ? `<div class="acc-list">${s.accounts.map((a) => `<button class="acc-row" data-act="editAcc" data-id="${esc(a.id)}"><span>${esc(a.name)}</span><i>:</i><b>${esc(ui.money(M.accountBalance(s, a.id)))}</b></button>`).join('')}
+        ? `<div class="acc-list">${s.accounts.map((a) => `<button class="acc-row" data-act="editAcc" data-id="${esc(a.id)}"><span class="acc-name">${esc(a.name)}</span><i>:</i><b>${esc(hide ? ui.masked() : ui.money(M.accountBalance(s, a.id)))}</b></button>`).join('')}
            <button class="link" data-act="addAcc">+ ${esc(t('add_account'))}</button></div>`
         : '';
       const healthTxt = an.level === 'unknown' ? t('health_none') : `${t('v_' + an.level)} · ${an.score}/100`;
 
       return `<div class="stack">
         <section class="card blue" data-act="toggleAcc" role="button" tabindex="0" aria-expanded="${st.showAccounts}">
-          <div class="card-top"><h2>${esc(t('total_balance'))}</h2><span class="chev ${st.showAccounts ? 'open' : ''}">${ui.icon('down', 18)}</span></div>
-          <div class="big-num">${esc(ui.money(total))}</div>${accounts}
+          <div class="card-top"><h2>${esc(t('total_balance'))}</h2>
+            <span class="card-tools"><button type="button" class="eye" data-act="toggleHide" aria-pressed="${hide}" aria-label="${esc(t(hide ? 'show_balance' : 'hide_balance'))}">${ui.icon(hide ? 'eyeoff' : 'eye', 20)}</button>
+            <span class="chev ${st.showAccounts ? 'open' : ''}">${ui.icon('down', 18)}</span></span></div>
+          <div class="big-num">${esc(hide ? ui.masked() : ui.money(total))}</div>${accounts}
         </section>
 
         <section class="card coral">
-          <h2>${esc(t('today_expense'))}</h2>
+          <div class="card-top" data-act="toggleExpense" role="button" tabindex="0" aria-expanded="${!collapsedExp}"><h2>${esc(t('today_expense'))}</h2><span class="chev ${collapsedExp ? '' : 'open'}">${ui.icon('down', 18)}</span></div>
           <div class="big-num lime">${esc(ui.money(-spent))}</div>
-          <div class="limit-head"><b>${esc(t('daily_limit'))}</b></div>
+          ${collapsedExp ? '' : `<div class="limit-head"><b>${esc(t('daily_limit'))}</b></div>
           <div class="limit-row"><span>${esc(ui.money(limit))} ${esc(t('limit'))}</span><span>${pct}% ${esc(t('used'))}</span></div>
           ${bar(pct, pct > 100 ? 'over' : '')}
           ${pct > 100 ? `<p class="warn-line">${esc(t('over_limit'))}</p>` : ''}
           <div class="mini-list">${exp.length ? exp.slice(0, 5).map((x) => `<button class="mini" data-act="editTx" data-id="${esc(x.id)}"><span>${esc(txTitle(x))}</span><time>${U.timeKey(x.ts)}</time><b>${esc(ui.money(-x.amount))}</b></button>`).join('') : `<p class="empty-dark">${esc(t('no_expense_today'))}</p>`}
-          ${exp.length > 5 ? `<button class="link dark" data-go="cashflow">${esc(t('see_all'))}</button>` : ''}</div>
+          ${exp.length > 5 ? `<button class="link dark" data-go="cashflow">${esc(t('see_all'))}</button>` : ''}</div>`}
         </section>
 
         <div class="row2">
@@ -1777,6 +1798,8 @@ h1, h2, h3, h4, p { margin: 0; }
     },
     actions: {
       toggleAcc() { st.showAccounts = !st.showAccounts; root.Sugo.app.render(); },
+      toggleHide() { S.setSetting('hideBalance', !S.get().settings.hideBalance); },
+      toggleExpense() { S.setSetting('expenseCollapsed', !S.get().settings.expenseCollapsed); },
       editAcc(el) { const a = S.get().accounts.find((x) => x.id === el.dataset.id); if (a) F.accountSheet(a); },
       addAcc() { F.accountSheet(null); },
       editTx,

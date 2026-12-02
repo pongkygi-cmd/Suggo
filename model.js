@@ -37,7 +37,7 @@
   /* ---- default state ---- */
   M.defaultState = () => ({
     v: M.SCHEMA,
-    settings: { lang: 'en', currency: 'Rp.', dailyLimit: 200000, salary: 0, onboarded: false },
+    settings: { lang: 'en', currency: 'Rp.', dailyLimit: 200000, salary: 0, onboarded: false, hideBalance: false, expenseCollapsed: false },
     accounts: [{ id: 'acc_cash', name: 'Cash', type: 'cash', opening: 0 }],
     methods: M.BUILTIN_METHODS.map((id) => ({ id, name: id, builtin: true })),
     tx: [],
@@ -74,6 +74,8 @@
     const sal = num(st.salary);
     out.settings.salary = sal >= 0 ? sal : (st.salary !== undefined && bad('settings'), 0);
     out.settings.onboarded = !!st.onboarded;
+    out.settings.hideBalance = !!st.hideBalance;
+    out.settings.expenseCollapsed = !!st.expenseCollapsed;
 
     // accounts
     const accSet = new Set();
@@ -294,9 +296,9 @@
       { id: 'acc_bca', name: 'BCA', type: 'bank', opening: 4200000 },
       { id: 'acc_sea', name: 'SEA Bank', type: 'bank', opening: 1800000 },
       { id: 'acc_mandiri', name: 'Mandiri', type: 'bank', opening: 900000 },
-      { id: 'acc_gopay', name: 'Gopay', type: 'ewallet', opening: 150000 },
-      { id: 'acc_dana', name: 'Dana', type: 'ewallet', opening: 250000 },
-      { id: 'acc_cash', name: 'Cash', type: 'cash', opening: 300000 },
+      { id: 'acc_gopay', name: 'Gopay', type: 'ewallet', opening: 1200000 },
+      { id: 'acc_dana', name: 'Dana', type: 'ewallet', opening: 2500000 },
+      { id: 'acc_cash', name: 'Cash', type: 'cash', opening: 1200000 },
     ];
     s.methods.push({ id: 'm_shopeepay', name: 'ShopeePay', builtin: false });
     s.pots = [{ id: 'pot_sea', name: 'SEA Bank' }, { id: 'pot_cash', name: 'Cash' }];

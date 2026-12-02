@@ -62,10 +62,10 @@ serve.js  build-standalone.js               dev server, single-file builder
 ## Tests
 
 ```bash
-npm test                         # 16 unit tests, Node >= 18, no installs
+npm test                         # 17 unit tests, Node >= 18, no installs
 node serve.js 8765 &             # then:
 pip install playwright && python -m playwright install chromium
-python3 e2e.py                   # ~54 browser checks (set CHROME=/path/to/chrome to use an installed browser)
+python3 e2e.py                   # ~67 browser checks (set CHROME=/path/to/chrome to use an installed browser)
 npm run build                    # regenerate sugo-standalone.html after editing code
 ```
 

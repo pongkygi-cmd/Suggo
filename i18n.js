@@ -3,6 +3,7 @@
   'use strict';
 
   const en = {
+    hide_balance: 'Hide balance', show_balance: 'Show balance', collapse: 'Collapse', expand: 'Expand',
     nav_home: 'Home', nav_chart: 'Chart', nav_cashflow: 'Cash flow', nav_settings: 'Settings',
     add: 'Add', transfer: 'Transfer', request: 'Request',
     close: 'Close', save: 'Save', saved: 'Saved', deleted: 'Deleted', delete: 'Delete', edit: 'Edit', back: 'Back', none: 'None',
@@ -102,6 +103,7 @@
   };
 
   const id = {
+    hide_balance: 'Sembunyikan saldo', show_balance: 'Tampilkan saldo', collapse: 'Ciutkan', expand: 'Buka',
     nav_home: 'Beranda', nav_chart: 'Grafik', nav_cashflow: 'Arus kas', nav_settings: 'Pengaturan',
     add: 'Tambah', transfer: 'Transfer', request: 'Tagih',
     close: 'Tutup', save: 'Simpan', saved: 'Tersimpan', deleted: 'Dihapus', delete: 'Hapus', edit: 'Ubah', back: 'Kembali', none: 'Tidak ada',

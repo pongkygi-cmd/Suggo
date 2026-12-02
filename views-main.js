@@ -59,27 +59,31 @@
       const open = s.debts.filter((d) => d.dir === 'owe' && M.debtRemaining(d) > 0);
       const owedTotal = U.sum(open, (d) => M.debtRemaining(d));
 
+      const hide = s.settings.hideBalance;
+      const collapsedExp = s.settings.expenseCollapsed;
       const accounts = st.showAccounts
-        ? `<div class="acc-list">${s.accounts.map((a) => `<button class="acc-row" data-act="editAcc" data-id="${esc(a.id)}"><span>${esc(a.name)}</span><i>:</i><b>${esc(ui.money(M.accountBalance(s, a.id)))}</b></button>`).join('')}
+        ? `<div class="acc-list">${s.accounts.map((a) => `<button class="acc-row" data-act="editAcc" data-id="${esc(a.id)}"><span class="acc-name">${esc(a.name)}</span><i>:</i><b>${esc(hide ? ui.masked() : ui.money(M.accountBalance(s, a.id)))}</b></button>`).join('')}
            <button class="link" data-act="addAcc">+ ${esc(t('add_account'))}</button></div>`
         : '';
       const healthTxt = an.level === 'unknown' ? t('health_none') : `${t('v_' + an.level)} · ${an.score}/100`;
 
       return `<div class="stack">
         <section class="card blue" data-act="toggleAcc" role="button" tabindex="0" aria-expanded="${st.showAccounts}">
-          <div class="card-top"><h2>${esc(t('total_balance'))}</h2><span class="chev ${st.showAccounts ? 'open' : ''}">${ui.icon('down', 18)}</span></div>
-          <div class="big-num">${esc(ui.money(total))}</div>${accounts}
+          <div class="card-top"><h2>${esc(t('total_balance'))}</h2>
+            <span class="card-tools"><button type="button" class="eye" data-act="toggleHide" aria-pressed="${hide}" aria-label="${esc(t(hide ? 'show_balance' : 'hide_balance'))}">${ui.icon(hide ? 'eyeoff' : 'eye', 20)}</button>
+            <span class="chev ${st.showAccounts ? 'open' : ''}">${ui.icon('down', 18)}</span></span></div>
+          <div class="big-num">${esc(hide ? ui.masked() : ui.money(total))}</div>${accounts}
         </section>
 
         <section class="card coral">
-          <h2>${esc(t('today_expense'))}</h2>
+          <div class="card-top" data-act="toggleExpense" role="button" tabindex="0" aria-expanded="${!collapsedExp}"><h2>${esc(t('today_expense'))}</h2><span class="chev ${collapsedExp ? '' : 'open'}">${ui.icon('down', 18)}</span></div>
           <div class="big-num lime">${esc(ui.money(-spent))}</div>
-          <div class="limit-head"><b>${esc(t('daily_limit'))}</b></div>
+          ${collapsedExp ? '' : `<div class="limit-head"><b>${esc(t('daily_limit'))}</b></div>
           <div class="limit-row"><span>${esc(ui.money(limit))} ${esc(t('limit'))}</span><span>${pct}% ${esc(t('used'))}</span></div>
           ${bar(pct, pct > 100 ? 'over' : '')}
           ${pct > 100 ? `<p class="warn-line">${esc(t('over_limit'))}</p>` : ''}
           <div class="mini-list">${exp.length ? exp.slice(0, 5).map((x) => `<button class="mini" data-act="editTx" data-id="${esc(x.id)}"><span>${esc(txTitle(x))}</span><time>${U.timeKey(x.ts)}</time><b>${esc(ui.money(-x.amount))}</b></button>`).join('') : `<p class="empty-dark">${esc(t('no_expense_today'))}</p>`}
-          ${exp.length > 5 ? `<button class="link dark" data-go="cashflow">${esc(t('see_all'))}</button>` : ''}</div>
+          ${exp.length > 5 ? `<button class="link dark" data-go="cashflow">${esc(t('see_all'))}</button>` : ''}</div>`}
         </section>
 
         <div class="row2">
@@ -95,6 +99,8 @@
     },
     actions: {
       toggleAcc() { st.showAccounts = !st.showAccounts; root.Sugo.app.render(); },
+      toggleHide() { S.setSetting('hideBalance', !S.get().settings.hideBalance); },
+      toggleExpense() { S.setSetting('expenseCollapsed', !S.get().settings.expenseCollapsed); },
       editAcc(el) { const a = S.get().accounts.find((x) => x.id === el.dataset.id); if (a) F.accountSheet(a); },
       addAcc() { F.accountSheet(null); },
       editTx,

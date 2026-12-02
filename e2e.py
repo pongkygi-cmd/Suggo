@@ -40,6 +40,31 @@ with sync_playwright() as p:
     st = state(); acc = {a['name']: a['id'] for a in st['accounts']}
     check('accounts added (bank + e-wallet + default cash)', set(acc) == {'Cash', 'BCA', 'Gopay'})
     check('total balance 5,000,000', 'Rp. 5,000,000' in view())
+    check('E-wallet type was really selected for Gopay', next(a for a in st['accounts'] if a['name'] == 'Gopay')['type'] == 'ewallet')
+    pg.click('[data-act=addAcc]')
+    for ty in ['ewallet', 'cash', 'bank']:
+        pg.click(f'.sheet [data-seg=type] [data-v={ty}]')
+        check(f'account type button "{ty}" selects it', pg.evaluate("document.querySelector('.sheet [name=type]').value") == ty and pg.locator(f'.sheet [data-seg=type] [data-v={ty}].on').count() == 1)
+    pg.click('.sheet [data-close]')
+    rows = pg.evaluate("""() => [...document.querySelectorAll('.acc-row')].map(r => ({ i: r.querySelector('i').getBoundingClientRect().left, b: r.querySelector('b').getBoundingClientRect().left, n: r.querySelector('.acc-name').getBoundingClientRect().left }))""")
+    check('colons and amounts line up in the account list', len(rows) == 3 and len({round(r['i']) for r in rows}) == 1 and len({round(r['b']) for r in rows}) == 1 and len({round(r['n']) for r in rows}) == 1, rows)
+    # hide balance (eye)
+    pg.click('[data-act=toggleHide]'); pg.wait_for_timeout(100)
+    hid = pg.inner_text('.card.blue')
+    check('eye hides total and every account amount', '5,000,000' not in hid and hid.count('••••••') == 4 and state()['settings']['hideBalance'], hid)
+    check('eye keeps the account list open (does not toggle the card)', pg.locator('.acc-row').count() == 3 and pg.get_attribute('[data-act=toggleHide]', 'aria-pressed') == 'true')
+    pg.reload(); pg.wait_for_timeout(400)
+    check('hidden balance persists after reload', '5,000,000' not in pg.inner_text('.card.blue') and '••••••' in pg.inner_text('.card.blue'))
+    pg.click('[data-act=toggleHide]'); pg.wait_for_timeout(100)
+    check('eye shows the balance again', 'Rp. 5,000,000' in pg.inner_text('.card.blue') and not state()['settings']['hideBalance'])
+    # minimize today's expense card
+    check('expense card starts expanded', pg.locator('.card.coral .limit-head').count() == 1)
+    pg.click('[data-act=toggleExpense]'); pg.wait_for_timeout(100)
+    check('expense card minimizes to title + amount', pg.locator('.card.coral .limit-head').count() == 0 and pg.locator('.card.coral .big-num').count() == 1 and state()['settings']['expenseCollapsed'])
+    pg.reload(); pg.wait_for_timeout(400)
+    check('minimized expense persists', pg.locator('.card.coral .mini-list').count() == 0)
+    pg.click('[data-act=toggleExpense]'); pg.wait_for_timeout(100)
+    check('expense card expands again', pg.locator('.card.coral .limit-head').count() == 1)
 
     # expense with custom method
     pg.click('[data-bar=add]'); pg.fill('.sheet [name=amount]', '25000'); pg.fill('.sheet [name=note]', 'Coffee')
