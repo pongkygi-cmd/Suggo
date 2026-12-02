@@ -1,9 +1,11 @@
-const CACHE='sugo-v3';
-const FILES=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
-// network first so updates arrive; cache is only the offline fallback
-self.addEventListener('fetch',e=>{
-  if(e.request.method!=='GET')return;
-  e.respondWith(fetch(e.request,{cache:'no-cache'}).then(res=>{const cp=res.clone();caches.open(CACHE).then(c=>c.put(e.request,cp));return res;}).catch(()=>caches.match(e.request).then(r=>r||caches.match('./index.html'))));
+/* Sugo service worker – cache-first app shell so the app works offline. Bump CACHE on every release. */
+const CACHE = 'sugo-v1.0.0';
+const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'icons/icon.svg',
+  'js/util.js', 'js/i18n.js', 'js/model.js', 'js/analyst.js', 'js/store.js', 'js/charts.js', 'js/ui.js', 'js/flows.js',
+  'js/views-main.js', 'js/views-chart-settings.js', 'js/diagnostics.js', 'js/app.js'];
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).catch(() => caches.match('index.html'))));
 });
