@@ -195,6 +195,12 @@ h1, h2, h3, h4, p { margin: 0; }
 .row2 .tile-num { font-size: clamp(18px, 5.2vw, 22px); }
 .wish:not(.hero) .wish-img, .wish:not(.hero) .wish-ph { height: auto; min-height: 110px; align-self: stretch; }
 
+/* sheet form fit on small phones (iOS date/time inputs have an intrinsic width) */
+.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.two > *, .fld { min-width: 0; }
+.fld input[type=date], .fld input[type=time], .fld input[type=number] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; text-align: left; display: block; }
+.fld input::-webkit-date-and-time-value { text-align: left; }
+
 </style>
 </head>
 <body>
@@ -278,6 +284,15 @@ h1, h2, h3, h4, p { margin: 0; }
 
   const en = {
     hide_balance: 'Hide balance', show_balance: 'Show balance', collapse: 'Collapse', expand: 'Expand',
+    new_category: '+ New category…', add_category: 'New category', edit_category: 'Edit category', categories: 'Categories',
+    categories_hint: 'Create your own categories and group them under Bank, E-wallet or Cash. Pick one when you add a transaction.',
+    add_expense_cat: '+ Expense category', add_income_cat: '+ Income category', counts_as: 'Counts as (50/20/15/10/5 plan)', group: 'Group', no_group: 'No group',
+    err_cat_exists: 'That category already exists', confirm_delete_cat: 'Transactions using this category move to "Other". Delete it?', no_custom_cats: 'No custom categories yet.',
+    cat_bankfee: 'Bank admin fee', inc_interest: 'Bank interest',
+    salary_payday: 'Salary & payday', payday: 'Payday (day of month)', payday_day: 'day {n}', salary_mode: 'Add salary', salary_manual: 'Manual', salary_auto: 'Automatic',
+    salary_account: 'Credit to account', salary_added: 'Salary added: {amount}', err_payday: 'Payday must be a day from 1 to 31', salary_exists: 'This month\'s salary is already added',
+    salary_auto_hint: 'Sugo adds your salary as income on every payday, starting from the next one. You can edit or delete the entry anytime.',
+    salary_add_now: 'Add this month\'s salary now', salary_not_set: 'Not set',
     nav_home: 'Home', nav_chart: 'Chart', nav_cashflow: 'Cash flow', nav_settings: 'Settings',
     add: 'Add', transfer: 'Transfer', request: 'Request',
     close: 'Close', save: 'Save', saved: 'Saved', deleted: 'Deleted', delete: 'Delete', edit: 'Edit', back: 'Back', none: 'None',
@@ -360,9 +375,9 @@ h1, h2, h3, h4, p { margin: 0; }
     fix_state_reset: 'Data was unreadable – reset', fix_settings: 'Settings repaired', fix_accounts: 'Accounts repaired', fix_methods: 'Payment methods repaired',
     fix_tx_removed: 'Invalid transactions removed', fix_tx_field: 'Transaction fields repaired', fix_tx_ref: 'Transactions re-linked to valid accounts/methods',
     fix_dup_id: 'Duplicate IDs fixed', fix_pots: 'Saving methods repaired', fix_savings_removed: 'Invalid savings removed', fix_savings_fixed: 'Savings entries repaired',
-    fix_wishes: 'Wish list repaired', fix_debts: 'Debts repaired', fix_debts_removed: 'Invalid debts removed',
+    fix_categories: 'Custom categories repaired', fix_wishes: 'Wish list repaired', fix_debts: 'Debts repaired', fix_debts_removed: 'Invalid debts removed',
 
-    welcome_title: 'Welcome to Sugo', welcome_text: 'Track money, stay healthy. Enter your monthly salary to get the 50/20/15/10/5 plan – or try demo data first.', start_fresh: 'Start fresh',
+    welcome_title: 'Welcome to Sugo', welcome_text: 'Track money, stay healthy. Add your accounts and transactions as you go – salary and payday can be set later in Settings. Or try demo data first.', start_fresh: 'Start fresh',
 
     name: 'Name', amount: 'Amount', category: 'Category', note: 'Note', method: 'Payment method', method_name: 'Name', add_method: 'Add new', account: 'Account',
     add_tx: 'Add transaction', edit_tx: 'Edit transaction', edit_transfer: 'Edit transfer', from: 'From', to: 'To',
@@ -378,6 +393,15 @@ h1, h2, h3, h4, p { margin: 0; }
 
   const id = {
     hide_balance: 'Sembunyikan saldo', show_balance: 'Tampilkan saldo', collapse: 'Ciutkan', expand: 'Buka',
+    new_category: '+ Kategori baru…', add_category: 'Kategori baru', edit_category: 'Ubah kategori', categories: 'Kategori',
+    categories_hint: 'Buat kategori sendiri dan kelompokkan di Bank, E-wallet atau Tunai. Pilih saat menambah transaksi.',
+    add_expense_cat: '+ Kategori pengeluaran', add_income_cat: '+ Kategori pemasukan', counts_as: 'Dihitung sebagai (rencana 50/20/15/10/5)', group: 'Kelompok', no_group: 'Tanpa kelompok',
+    err_cat_exists: 'Kategori itu sudah ada', confirm_delete_cat: 'Transaksi dengan kategori ini dipindah ke "Lainnya". Hapus?', no_custom_cats: 'Belum ada kategori buatan sendiri.',
+    cat_bankfee: 'Biaya admin bank', inc_interest: 'Bunga bank',
+    salary_payday: 'Gaji & tanggal gajian', payday: 'Tanggal gajian (tiap bulan)', payday_day: 'tanggal {n}', salary_mode: 'Tambah gaji', salary_manual: 'Manual', salary_auto: 'Otomatis',
+    salary_account: 'Masuk ke rekening', salary_added: 'Gaji ditambahkan: {amount}', err_payday: 'Tanggal gajian harus 1 sampai 31', salary_exists: 'Gaji bulan ini sudah ditambahkan',
+    salary_auto_hint: 'Sugo menambah gaji sebagai pemasukan tiap tanggal gajian, mulai dari gajian berikutnya. Catatan bisa diubah atau dihapus kapan saja.',
+    salary_add_now: 'Tambah gaji bulan ini sekarang', salary_not_set: 'Belum diatur',
     nav_home: 'Beranda', nav_chart: 'Grafik', nav_cashflow: 'Arus kas', nav_settings: 'Pengaturan',
     add: 'Tambah', transfer: 'Transfer', request: 'Tagih',
     close: 'Tutup', save: 'Simpan', saved: 'Tersimpan', deleted: 'Dihapus', delete: 'Hapus', edit: 'Ubah', back: 'Kembali', none: 'Tidak ada',
@@ -460,9 +484,9 @@ h1, h2, h3, h4, p { margin: 0; }
     fix_state_reset: 'Data tidak terbaca – direset', fix_settings: 'Pengaturan diperbaiki', fix_accounts: 'Rekening diperbaiki', fix_methods: 'Metode pembayaran diperbaiki',
     fix_tx_removed: 'Transaksi tidak valid dihapus', fix_tx_field: 'Isian transaksi diperbaiki', fix_tx_ref: 'Transaksi dihubungkan ulang ke rekening/metode valid',
     fix_dup_id: 'ID ganda diperbaiki', fix_pots: 'Metode tabungan diperbaiki', fix_savings_removed: 'Tabungan tidak valid dihapus', fix_savings_fixed: 'Catatan tabungan diperbaiki',
-    fix_wishes: 'Wish list diperbaiki', fix_debts: 'Hutang diperbaiki', fix_debts_removed: 'Hutang tidak valid dihapus',
+    fix_categories: 'Kategori buatan sendiri diperbaiki', fix_wishes: 'Wish list diperbaiki', fix_debts: 'Hutang diperbaiki', fix_debts_removed: 'Hutang tidak valid dihapus',
 
-    welcome_title: 'Selamat datang di Sugo', welcome_text: 'Catat uang, tetap sehat. Isi gaji bulananmu untuk rencana 50/20/15/10/5 – atau coba data contoh dulu.', start_fresh: 'Mulai baru',
+    welcome_title: 'Selamat datang di Sugo', welcome_text: 'Catat uang, tetap sehat. Tambahkan rekening dan transaksi kapan saja – gaji dan tanggal gajian bisa diatur nanti di Pengaturan. Atau coba data contoh dulu.', start_fresh: 'Mulai baru',
 
     name: 'Nama', amount: 'Jumlah', category: 'Kategori', note: 'Catatan', method: 'Metode pembayaran', method_name: 'Nama', add_method: 'Tambah baru', account: 'Rekening',
     add_tx: 'Tambah transaksi', edit_tx: 'Ubah transaksi', edit_transfer: 'Ubah transfer', from: 'Dari', to: 'Ke',
@@ -503,7 +527,7 @@ h1, h2, h3, h4, p { margin: 0; }
   const U = (root.Sugo && root.Sugo.util) || require('./util.js');
   const M = {};
 
-  M.VERSION = '1.0.1';
+  M.VERSION = '1.0.2';
   M.SCHEMA = 1;
 
   /* ---- budget plan (the 50/20/15/10/5 rule) ---- */
@@ -518,27 +542,39 @@ h1, h2, h3, h4, p { margin: 0; }
     { id: 'transport', bucket: 'needs', icon: 'car' },
     { id: 'health', bucket: 'needs', icon: 'heart' },
     { id: 'education', bucket: 'needs', icon: 'book' },
+    { id: 'bankfee', bucket: 'needs', icon: 'bank', group: 'bank' },
     { id: 'other', bucket: 'needs', icon: 'tag' },
     { id: 'coffee', bucket: 'fun', icon: 'cup' },
     { id: 'shopping', bucket: 'fun', icon: 'bag' },
     { id: 'entertainment', bucket: 'fun', icon: 'film' },
     { id: 'charity', bucket: 'charity', icon: 'gift' },
   ];
-  M.INCOME_CATS = ['salary', 'freelance', 'bonus', 'gift', 'other'];
+  M.INCOME_CATS = ['salary', 'freelance', 'bonus', 'gift', 'interest', 'other'];
+  M.INCOME_GROUP = { interest: 'bank' };
+  M.CATEGORY_GROUPS = ['bank', 'ewallet', 'cash'];
+  M.CUSTOM_BUCKETS = ['needs', 'fun', 'charity'];
   M.ACCOUNT_TYPES = ['bank', 'ewallet', 'cash'];
   M.DEBT_TYPES = ['hutang', 'paylater', 'kpr', 'credit', 'other'];
   M.BUILTIN_METHODS = ['cash', 'debit', 'qr', 'transfer'];
   M.LANGS = ['en', 'id'];
 
   M.catById = (id) => M.CATEGORIES.find((c) => c.id === id);
-  M.catBucket = (id) => (M.catById(id) ? M.catById(id).bucket : 'needs');
+  /** Budget bucket of an expense category (built-in or user-created). Pass the state to resolve custom categories. */
+  M.catBucket = (id, s) => {
+    const b = M.catById(id);
+    if (b) return b.bucket;
+    const c = s && s.categories && s.categories.find((x) => x.id === id);
+    return c && c.bucket ? c.bucket : 'needs';
+  };
+  M.customCat = (s, id) => s.categories.find((c) => c.id === id);
 
   /* ---- default state ---- */
   M.defaultState = () => ({
     v: M.SCHEMA,
-    settings: { lang: 'en', currency: 'Rp.', dailyLimit: 200000, salary: 0, onboarded: false, hideBalance: false, expenseCollapsed: false },
+    settings: { lang: 'en', currency: 'Rp.', dailyLimit: 200000, salary: 0, payday: 25, salaryAuto: false, salaryAccount: '', salaryLast: '', onboarded: false, hideBalance: false, expenseCollapsed: false },
     accounts: [{ id: 'acc_cash', name: 'Cash', type: 'cash', opening: 0 }],
     methods: M.BUILTIN_METHODS.map((id) => ({ id, name: id, builtin: true })),
+    categories: [],
     tx: [],
     pots: [{ id: 'pot_main', name: 'Main', }],
     savingEntries: [],
@@ -573,6 +609,10 @@ h1, h2, h3, h4, p { margin: 0; }
     const sal = num(st.salary);
     out.settings.salary = sal >= 0 ? sal : (st.salary !== undefined && bad('settings'), 0);
     out.settings.onboarded = !!st.onboarded;
+    const pd = Math.round(num(st.payday));
+    out.settings.payday = pd >= 1 && pd <= 31 ? pd : (st.payday !== undefined && bad('settings'), 25);
+    out.settings.salaryAuto = !!st.salaryAuto;
+    out.settings.salaryLast = typeof st.salaryLast === 'string' && /^\d{4}-\d{2}$/.test(st.salaryLast) ? st.salaryLast : (st.salaryLast ? (bad('settings'), '') : '');
     out.settings.hideBalance = !!st.hideBalance;
     out.settings.expenseCollapsed = !!st.expenseCollapsed;
 
@@ -591,6 +631,21 @@ h1, h2, h3, h4, p { margin: 0; }
     });
     if (!out.accounts.length) { out.accounts.push({ id: 'acc_cash', name: 'Cash', type: 'cash', opening: 0 }); accSet.add('acc_cash'); }
     const firstAcc = out.accounts[0].id;
+    out.settings.salaryAccount = accSet.has(st.salaryAccount) ? st.salaryAccount : (st.salaryAccount ? (bad('settings'), '') : '');
+
+    // user-created categories
+    const catSet = new Set(M.CATEGORIES.map((k) => k.id).concat(M.INCOME_CATS));
+    out.categories = [];
+    arr(raw.categories, 'categories').forEach((c) => {
+      if (!c || typeof c !== 'object') return bad('categories');
+      const name = String(c.name == null ? '' : c.name).trim().slice(0, 24);
+      if (!name) return bad('categories');
+      const kind = c.kind === 'income' ? 'income' : 'expense';
+      const cat = { id: c.id, name, kind, bucket: kind === 'expense' ? (M.CUSTOM_BUCKETS.includes(c.bucket) ? c.bucket : (bad('categories'), 'needs')) : '', group: M.CATEGORY_GROUPS.includes(c.group) ? c.group : '' };
+      uniq(catSet, cat, 'c');
+      out.categories.push(cat);
+    });
+    const validCat = (kind, id) => (kind === 'expense' ? !!M.catById(id) : M.INCOME_CATS.includes(id)) || out.categories.some((c) => c.id === id && c.kind === kind);
 
     // payment methods (built-ins always present, custom ones kept)
     const methodSet = new Set(M.BUILTIN_METHODS);
@@ -606,6 +661,7 @@ h1, h2, h3, h4, p { margin: 0; }
 
     // transactions
     const txSet = new Set();
+    const autoSeen = new Set();
     out.tx = [];
     arr(raw.tx, 'tx').forEach((x) => {
       if (!x || typeof x !== 'object') return bad('tx_removed');
@@ -620,9 +676,12 @@ h1, h2, h3, h4, p { margin: 0; }
         t.account = x.account; t.to = x.to;
       } else {
         t.account = accSet.has(x.account) ? x.account : (bad('tx_ref'), firstAcc);
-        const cats = x.kind === 'expense' ? M.CATEGORIES.map((k) => k.id) : M.INCOME_CATS;
-        t.cat = cats.includes(x.cat) ? x.cat : (bad('tx_field'), 'other');
+        t.cat = validCat(x.kind, x.cat) ? x.cat : (bad('tx_field'), 'other');
         t.method = methodSet.has(x.method) ? x.method : (bad('tx_ref'), 'cash');
+      }
+      if (typeof x.auto === 'string' && x.auto) {
+        if (autoSeen.has(x.auto)) return bad('tx_removed');   // duplicate auto-salary entry
+        autoSeen.add(x.auto); t.auto = x.auto.slice(0, 24);
       }
       uniq(txSet, t, 'tx');
       out.tx.push(t);
@@ -753,6 +812,30 @@ h1, h2, h3, h4, p { margin: 0; }
   M.isOverdue = (d, todayKey) => !!d.due && M.debtRemaining(d) > 0 && d.due < todayKey;
   M.daysInMonth = (mk) => { const [y, m] = mk.split('-').map(Number); return new Date(y, m, 0).getDate(); };
 
+  /* ---- automatic salary on payday ---- */
+  M.salaryDueDate = (mk, day) => mk + '-' + U.pad(Math.min(Math.max(1, day), M.daysInMonth(mk)));
+  /** Salary entries that are due now (never duplicates; catches up missed paydays, max 12 months). */
+  M.dueSalaries = (s, now) => {
+    const st = s.settings;
+    const out = { tx: [], last: st.salaryLast };
+    if (!st.salaryAuto || !(st.salary > 0) || !(st.payday >= 1 && st.payday <= 31)) return out;
+    const today = U.dayKey(now);
+    const cur = today.slice(0, 7);
+    const acc = s.accounts.some((a) => a.id === st.salaryAccount) ? st.salaryAccount : s.accounts[0].id;
+    let mk = st.salaryLast ? U.addMonths(st.salaryLast, 1) : cur;
+    const earliest = U.addMonths(cur, -11);
+    if (mk < earliest) mk = earliest;
+    for (; mk <= cur; mk = U.addMonths(mk, 1)) {
+      const due = M.salaryDueDate(mk, st.payday);
+      if (due > today) break;
+      out.last = mk;
+      const key = 'salary-' + mk;
+      if (s.tx.some((t) => t.auto === key)) continue;
+      out.tx.push({ id: U.uid('tx'), kind: 'income', amount: st.salary, cat: 'salary', note: '', method: 'transfer', account: acc, ts: Math.min(U.tsFrom(due, '08:00'), now), auto: key });
+    }
+    return out;
+  };
+
   /** Everything the analyst and charts need for one month. */
   M.monthSummary = (s, mk) => {
     const tx = M.txOfMonth(s, mk);
@@ -765,7 +848,7 @@ h1, h2, h3, h4, p { margin: 0; }
       if (t.kind === 'income') { income += t.amount; incomeByCat[t.cat] = (incomeByCat[t.cat] || 0) + t.amount; }
       else if (t.kind === 'expense') {
         expense += t.amount; byCat[t.cat] = (byCat[t.cat] || 0) + t.amount;
-        b[M.catBucket(t.cat)] += t.amount;
+        b[M.catBucket(t.cat, s)] += t.amount;
         const k = U.dayKey(t.ts); perDay[k] = (perDay[k] || 0) + t.amount;
       }
     });
@@ -791,6 +874,8 @@ h1, h2, h3, h4, p { margin: 0; }
     const between = (a, b) => Math.round((a + rnd() * (b - a)) / 1000) * 1000;
     const s = M.defaultState();
     s.settings.onboarded = true; s.settings.salary = 8000000; s.settings.dailyLimit = 200000;
+    s.settings.payday = 1; s.settings.salaryAuto = true; s.settings.salaryAccount = 'acc_bca'; s.settings.salaryLast = U.monthKey(now);
+    s.categories = [{ id: 'c_gopayfee', name: 'Gopay top-up fee', kind: 'expense', bucket: 'needs', group: 'ewallet' }];
     s.accounts = [
       { id: 'acc_bca', name: 'BCA', type: 'bank', opening: 4200000 },
       { id: 'acc_sea', name: 'SEA Bank', type: 'bank', opening: 1800000 },
@@ -824,6 +909,7 @@ h1, h2, h3, h4, p { margin: 0; }
       sv('pot_sea', 1200000, 'saving', 'Monthly saving', 4);
       sv('pot_sea', 600000, 'emergency', 'Emergency fund', 4);
     }
+    s.tx.filter((x) => x.cat === 'salary').forEach((x) => { x.auto = 'salary-' + U.monthKey(x.ts); });
     s.savingEntries.push({ id: U.uid('sv'), pot: 'pot_cash', amount: 250000, bucket: 'saving', account: null, note: 'Cash jar', ts: at(20, 9, 0) });
     s.wishes = [
       { id: U.uid('wish'), name: 'Cineli bike', target: 5000000, note: 'ShopeePay', image: '', contribs: [{ id: U.uid('pay'), amount: 1500000, ts: at(30, 9, 0), account: null }, { id: U.uid('pay'), amount: 500000, ts: at(10, 9, 0), account: null }] },
@@ -1076,6 +1162,30 @@ h1, h2, h3, h4, p { margin: 0; }
   S.deleteDebt = (id) => commit((s) => { s.debts = s.debts.filter((d) => d.id !== id); });
   S.payDebt = (id, amount, account, ts) => commit((s) => { const d = s.debts.find((x) => x.id === id); if (d) d.payments.push({ id: U.uid('pay'), amount, account: account || null, ts }); });
 
+  /* categories (user-created) */
+  S.addCategory = (c) => commit((s) => { const cat = { id: U.uid('c'), name: c.name, kind: c.kind, bucket: c.kind === 'expense' ? c.bucket || 'needs' : '', group: c.group || '' }; s.categories.push(cat); return cat; });
+  S.updateCategory = (id, patch) => commit((s) => { const c = s.categories.find((x) => x.id === id); if (c) Object.assign(c, patch); });
+  S.deleteCategory = (id) => commit((s) => { s.tx.forEach((t) => { if (t.cat === id) t.cat = 'other'; }); s.categories = s.categories.filter((c) => c.id !== id); });
+
+  /* salary & payday */
+  S.setSalaryConfig = (cfg) => commit((s) => {
+    const st = s.settings;
+    const wasAuto = st.salaryAuto;
+    st.salary = cfg.salary; st.payday = cfg.payday; st.salaryAccount = cfg.account || ''; st.salaryAuto = !!cfg.auto;
+    if (st.salaryAuto && (!wasAuto || !st.salaryLast)) {
+      // starting now: this month counts as handled if payday already passed, so nothing is back-filled
+      const today = U.dayKey(Date.now()); const cur = today.slice(0, 7);
+      st.salaryLast = M.salaryDueDate(cur, st.payday) <= today ? cur : U.addMonths(cur, -1);
+    }
+  });
+  /** Adds any salary that is due. Returns the number of entries added. */
+  S.runSalary = (now) => {
+    const r = M.dueSalaries(state, now || Date.now());
+    if (!r.tx.length && r.last === state.settings.salaryLast) return 0;
+    commit((s) => { r.tx.forEach((x) => s.tx.push(x)); s.settings.salaryLast = r.last; });
+    return r.tx.length;
+  };
+
   /* settings */
   S.setSetting = (k, v) => commit((s) => { s.settings[k] = v; });
 
@@ -1219,8 +1329,9 @@ h1, h2, h3, h4, p { margin: 0; }
     if (!m) return id || '';
     return m.builtin ? t('m_' + m.id) : m.name;
   };
-  ui.catName = (id) => t('cat_' + id);
-  ui.incomeCatName = (id) => t('inc_' + id);
+  const customName = (id) => { const c = S.get().categories.find((x) => x.id === id); return c ? c.name : null; };
+  ui.catName = (id) => customName(id) || t('cat_' + id);
+  ui.incomeCatName = (id) => customName(id) || t('inc_' + id);
   ui.pct = (n) => Math.round(n) + '%';
 
   /** Format finding params: keys ending in "Amt" are money. */
@@ -1332,7 +1443,6 @@ h1, h2, h3, h4, p { margin: 0; }
     const s = S.get();
     const edit = !!tx;
     const cur = tx || Object.assign({ kind: 'expense', amount: '', cat: 'food', note: '', method: 'cash', account: s.accounts[0].id, ts: Date.now() }, preset || {});
-    const catOpts = (kind) => (kind === 'expense' ? M.CATEGORIES.map((c) => ({ value: c.id, label: ui.catName(c.id) })) : M.INCOME_CATS.map((c) => ({ value: c, label: ui.incomeCatName(c) })));
     ui.sheet({
       title: edit ? t('edit_tx') : t('add_tx'),
       submit: t('save'),
@@ -1346,7 +1456,13 @@ h1, h2, h3, h4, p { margin: 0; }
         ${edit ? delButton() : ''}`,
       onMount(f, close) {
         const e = f.elements;
-        const fillCats = (kind, sel) => { e.cat.innerHTML = ui.options(catOpts(kind), sel); };
+        let lastCat = cur.cat;
+        const fillCats = (kind, sel) => { e.cat.innerHTML = F.catOptionsHtml(kind, sel); if (e.cat.value !== sel) e.cat.selectedIndex = 0; lastCat = e.cat.value; };
+        e.cat.addEventListener('change', () => {
+          if (e.cat.value !== '__new') { lastCat = e.cat.value; return; }
+          e.cat.value = lastCat;
+          F.categorySheet(null, e.kind.value, (c) => fillCats(e.kind.value, c.id));
+        });
         const fillMethods = () => {
           const box = f.querySelector('[data-methods]');
           const val = e.method.value;
@@ -1373,6 +1489,52 @@ h1, h2, h3, h4, p { margin: 0; }
         if (!Number.isFinite(ts)) return t('err_date');
         const data = { kind: e.kind.value, amount: U.round2(amount), cat: e.cat.value, note: e.note.value.trim(), method: e.method.value, account: e.account.value, ts };
         if (edit) S.updateTx(tx.id, data); else S.addTx(data);
+        ui.toast(t('saved'));
+        return true;
+      },
+    });
+  };
+
+  /* ---------- categories (built-in + user-created, grouped by Bank / E-wallet / Cash) ---------- */
+  F.catOptionsHtml = function (kind, sel) {
+    const s = S.get();
+    const items = kind === 'expense'
+      ? M.CATEGORIES.map((c) => ({ id: c.id, label: ui.catName(c.id), group: c.group || '' }))
+      : M.INCOME_CATS.map((c) => ({ id: c, label: ui.incomeCatName(c), group: M.INCOME_GROUP[c] || '' }));
+    s.categories.filter((c) => c.kind === kind).forEach((c) => items.push({ id: c.id, label: c.name, group: c.group || '' }));
+    let html = '';
+    [''].concat(M.CATEGORY_GROUPS).forEach((g) => {
+      const list = items.filter((i) => i.group === g);
+      if (!list.length) return;
+      const opts = list.map((i) => `<option value="${esc(i.id)}"${i.id === sel ? ' selected' : ''}>${esc(i.label)}</option>`).join('');
+      html += g ? `<optgroup label="${esc(t('acc_' + g))}">${opts}</optgroup>` : opts;
+    });
+    return html + `<option value="__new">${esc(t('new_category'))}</option>`;
+  };
+
+  F.categorySheet = function (cat, kind, onDone) {
+    const edit = !!cat;
+    const k = edit ? cat.kind : kind;
+    ui.sheet({
+      title: edit ? t('edit_category') : t('add_category') + ' · ' + t(k === 'expense' ? 'expense' : 'income'),
+      submit: t('save'),
+      html: `${ui.field(t('name'), `<input name="name" maxlength="24" autocomplete="off" value="${esc(edit ? cat.name : '')}">`)}
+        ${k === 'expense' ? `<div class="fld"><span>${esc(t('counts_as'))}</span>${ui.seg('bucket', M.CUSTOM_BUCKETS.map((b) => ({ value: b, label: t('b_' + b) })), edit ? cat.bucket : 'needs')}</div>` : ''}
+        <div class="fld"><span>${esc(t('group'))}</span>${ui.seg('group', [{ value: '', label: t('no_group') }].concat(M.CATEGORY_GROUPS.map((g) => ({ value: g, label: t('acc_' + g) }))), edit ? cat.group : '')}</div>
+        ${edit ? delButton() : ''}`,
+      onMount(f, close) {
+        const del = f.querySelector('[data-del]');
+        if (del) del.addEventListener('click', () => ui.confirm(t('delete'), t('confirm_delete_cat'), t('delete'), () => { S.deleteCategory(cat.id); close(); ui.toast(t('deleted')); }));
+      },
+      onSubmit(f) {
+        const e = f.elements;
+        const name = e.name.value.trim();
+        if (!name) return t('err_name');
+        const dup = S.get().categories.some((c) => c.kind === k && c.id !== (cat && cat.id) && c.name.toLowerCase() === name.toLowerCase());
+        if (dup) return t('err_cat_exists');
+        const data = { name, kind: k, bucket: k === 'expense' ? e.bucket.value : '', group: e.group.value };
+        if (edit) S.updateCategory(cat.id, data);
+        else { const c = S.addCategory(data); if (onDone) onDone(c); }
         ui.toast(t('saved'));
         return true;
       },
@@ -1652,17 +1814,42 @@ h1, h2, h3, h4, p { margin: 0; }
     });
   };
 
-  /* ---------- salary + first-run ---------- */
+  /* ---------- salary & payday + first-run ---------- */
   F.salarySheet = function () {
     const s = S.get();
+    const st = s.settings;
     ui.sheet({
-      title: t('monthly_salary'), submit: t('save'),
-      html: `<p class="muted">${esc(t('salary_hint'))}</p>${amountField(s.settings.salary || '', t('monthly_salary'))}`,
+      title: t('salary_payday'), submit: t('save'),
+      html: `<p class="muted">${esc(t('salary_hint'))}</p>
+        ${amountField(st.salary || '', t('monthly_salary'))}
+        ${ui.field(t('payday'), `<input name="payday" type="number" inputmode="numeric" min="1" max="31" step="1" value="${esc(st.payday)}">`)}
+        <div class="fld"><span>${esc(t('salary_mode'))}</span>${ui.seg('mode', [{ value: 'manual', label: t('salary_manual') }, { value: 'auto', label: t('salary_auto') }], st.salaryAuto ? 'auto' : 'manual')}</div>
+        <p class="muted" data-autohint ${st.salaryAuto ? '' : 'hidden'}>${esc(t('salary_auto_hint'))}</p>
+        ${ui.field(t('salary_account'), `<select name="account">${ui.accountOptions(st.salaryAccount || s.accounts[0].id)}</select>`)}
+        <button type="button" class="btn ghost block" data-addnow>${esc(t('salary_add_now'))}</button>`,
+      onMount(f, close) {
+        const e = f.elements;
+        ui.wireSeg(f, 'mode', (m) => { f.querySelector('[data-autohint]').hidden = m !== 'auto'; });
+        f.querySelector('[data-addnow]').addEventListener('click', () => {
+          const amount = U.parseAmount(e.amount.value);
+          if (!(amount > 0)) { f.querySelector('.err').textContent = t('err_amount'); f.querySelector('.err').hidden = false; return; }
+          const mk = U.monthKey(Date.now());
+          if (S.get().tx.some((x) => x.auto === 'salary-' + mk)) { ui.toast(t('salary_exists')); return; }
+          S.addTx({ kind: 'income', amount: U.round2(amount), cat: 'salary', note: '', method: 'transfer', account: e.account.value, ts: Date.now(), auto: 'salary-' + mk });
+          ui.toast(t('salary_added', { amount: ui.money(amount) }));
+          close();
+        });
+      },
       onSubmit(f) {
-        const raw = f.elements.amount.value.trim();
-        const v = raw === '' ? 0 : U.parseAmount(raw);
-        if (!(v >= 0)) return t('err_amount');
-        S.setSetting('salary', U.round2(v));
+        const e = f.elements;
+        const raw = e.amount.value.trim();
+        const salary = raw === '' ? 0 : U.parseAmount(raw);
+        if (!(salary >= 0)) return t('err_amount');
+        const payday = Math.round(Number(e.payday.value));
+        const auto = e.mode.value === 'auto';
+        if (!(payday >= 1 && payday <= 31)) return t('err_payday');
+        if (auto && !(salary > 0)) return t('err_amount');
+        S.setSalaryConfig({ salary: U.round2(salary), payday, auto, account: e.account.value });
         ui.toast(t('saved'));
         return true;
       },
@@ -1670,26 +1857,17 @@ h1, h2, h3, h4, p { margin: 0; }
   };
 
   F.welcomeSheet = function () {
-    const sh = ui.sheet({
+    return ui.sheet({
       title: t('welcome_title'), submit: t('start_fresh'),
-      noFocus: false,
       html: `<p class="muted">${esc(t('welcome_text'))}</p>
         ${ui.seg('lang', [{ value: 'en', label: 'English' }, { value: 'id', label: 'Bahasa Indonesia' }], S.get().settings.lang)}
-        ${amountField('', t('monthly_salary'))}
         <button type="button" class="btn ghost block" data-demo>${esc(t('load_demo'))}</button>`,
       onMount(f, close) {
         ui.wireSeg(f, 'lang', (l) => { S.setSetting('lang', l); root.Sugo.i18n.setLang(l); });
         f.querySelector('[data-demo]').addEventListener('click', () => { S.replace(M.demoState(Date.now())); root.Sugo.i18n.setLang(S.get().settings.lang); close(); });
       },
-      onSubmit(f) {
-        const raw = f.elements.amount.value.trim();
-        const v = raw === '' ? 0 : U.parseAmount(raw);
-        if (!(v >= 0)) return t('err_amount');
-        S.commit((s) => { s.settings.salary = U.round2(v); s.settings.onboarded = true; });
-        return true;
-      },
+      onSubmit() { S.commit((s) => { s.settings.onboarded = true; }); return true; },
     });
-    return sh;
   };
 
   root.Sugo.flows = F;
@@ -1715,7 +1893,7 @@ h1, h2, h3, h4, p { margin: 0; }
   const st = (ui.state = { selDay: U.dayKey(Date.now()), month: U.monthKey(Date.now()), tab: 'plan', showAccounts: false, debtFilter: 'all', showPaid: false, report: null });
 
   const bar = (pct, cls) => `<div class="meter ${cls || ''}"><i style="width:${U.clamp(pct, 0, 100)}%"></i></div>`;
-  const catColor = (cat) => M.BUCKET_COLORS[M.catBucket(cat)] || '#94c9dc';
+  const catColor = (cat) => M.BUCKET_COLORS[M.catBucket(cat, S.get())] || '#94c9dc';
   const txTitle = (x) => {
     if (x.note) return x.note;
     if (x.kind === 'transfer') return t('transfer');
@@ -2112,9 +2290,17 @@ h1, h2, h3, h4, p { margin: 0; }
           <button class="btn ghost" data-act="undo"${undo ? '' : ' disabled'}>${ui.icon('undo', 16)} ${esc(t('undo_fix'))}</button></div>
           ${undo ? `<p class="muted">${esc(t('undo_info', { time: U.timeKey(undo.ts), n: (undo.applied || []).length }))}</p>` : `<p class="muted">${esc(t('undo_none'))}</p>`}</section>
 
+        <section class="card dark-card set"><h3>${esc(t('salary_payday'))}</h3>
+          <div class="base-row"><span>${esc(t('monthly_salary'))}: <b>${esc(s.settings.salary > 0 ? ui.money(s.settings.salary) : t('salary_not_set'))}</b></span></div>
+          <div class="base-row"><span>${esc(t('payday'))}: <b>${esc(t('payday_day', { n: s.settings.payday }))}</b> · ${esc(t(s.settings.salaryAuto ? 'salary_auto' : 'salary_manual'))}</span></div>
+          <button class="btn ghost block" data-act="salary">${ui.icon('edit', 16)} ${esc(t('salary_payday'))}</button></section>
+
+        <section class="card dark-card set"><h3>${esc(t('categories'))}</h3><p class="muted">${esc(t('categories_hint'))}</p>
+          <div class="pot-list">${s.categories.length ? s.categories.map((c) => `<button class="pot" data-act="editCat" data-id="${esc(c.id)}"><span class="ico" style="background:${c.kind === 'income' ? '#d4f545' : M.BUCKET_COLORS[c.bucket] || '#94c9dc'}">${ui.icon(c.kind === 'income' ? 'brief' : 'tag', 18)}</span><b>${esc(c.name)}</b><span>${esc(c.kind === 'income' ? t('income') : t('b_' + c.bucket))}${c.group ? ' · ' + esc(t('acc_' + c.group)) : ''}</span></button>`).join('') : `<p class="muted">${esc(t('no_custom_cats'))}</p>`}</div>
+          <div class="two"><button class="btn ghost" data-act="addCat" data-k="expense">${esc(t('add_expense_cat'))}</button><button class="btn ghost" data-act="addCat" data-k="income">${esc(t('add_income_cat'))}</button></div></section>
+
         <section class="card dark-card set"><h3>${esc(t('budget'))}</h3>
           <label class="fld"><span>${esc(t('daily_limit'))}</span><input class="inp" inputmode="decimal" value="${esc(s.settings.dailyLimit)}" data-chg="setLimit"></label>
-          <div class="base-row"><span>${esc(t('monthly_salary'))}: <b>${esc(ui.money(s.settings.salary))}</b></span><button class="link" data-act="salary">${esc(t('edit'))}</button></div>
           <button class="btn ghost block" data-act="demo">${esc(t('load_demo'))}</button></section>
       </div>`;
     },
@@ -2161,6 +2347,8 @@ h1, h2, h3, h4, p { margin: 0; }
         if (u) { I.setLang(S.get().settings.lang); st.report = null; ui.toast(t('undone')); } else ui.toast(t('undo_none'));
       },
       salary() { F.salarySheet(); },
+      addCat(el) { F.categorySheet(null, el.dataset.k); },
+      editCat(el) { const c = S.get().categories.find((x) => x.id === el.dataset.id); if (c) F.categorySheet(c); },
       demo() {
         ui.confirm(t('load_demo'), t('demo_warn'), t('load_demo'), () => { S.pushUndo('demo', []); S.replace(M.demoState(Date.now())); I.setLang(S.get().settings.lang); ui.toast(t('saved')); }, false);
       },
@@ -2464,6 +2652,15 @@ h1, h2, h3, h4, p { margin: 0; }
     render();
 
     if (!S.get().settings.onboarded) F.welcomeSheet();
+
+    // automatic salary: add anything due on boot, when the app comes back to the foreground, and every 30 min
+    const salaryCheck = safe(() => {
+      const n = S.runSalary(Date.now());
+      if (n) ui.toast(t('salary_added', { amount: ui.money(S.get().settings.salary) }));
+    }, 'salary');
+    salaryCheck();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') salaryCheck(); });
+    setInterval(salaryCheck, 30 * 60 * 1000);
 
     // the diagnostics agent checks the app quietly once a day
     try {

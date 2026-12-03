@@ -203,4 +203,63 @@ test('packaging: every file referenced by index.html, sw.js and the manifest exi
   assert.deepEqual(scripts.filter((x) => !assets.includes(x)), []);
 });
 
+test('automatic salary: credited on payday, catches up, never duplicates', () => {
+  const s = M.defaultState();
+  Object.assign(s.settings, { salary: 8000000, payday: 25, salaryAuto: true, salaryLast: '2026-10' });
+  const dec2 = new Date('2026-12-02T10:00:00').getTime();
+  const r = M.dueSalaries(s, dec2);
+  assert.equal(r.tx.length, 1, 'November 25 is due, December 25 is not');
+  assert.equal(U.dayKey(r.tx[0].ts), '2026-11-25'); assert.equal(r.tx[0].auto, 'salary-2026-11'); assert.equal(r.tx[0].amount, 8000000);
+  assert.equal(r.last, '2026-11');
+  r.tx.forEach((x) => s.tx.push(x)); s.settings.salaryLast = r.last;
+  assert.equal(M.dueSalaries(s, dec2).tx.length, 0, 'idempotent');
+  const dec25 = M.dueSalaries(s, new Date('2026-12-25T07:00:00').getTime());
+  assert.equal(dec25.tx.length, 1); assert.ok(dec25.tx[0].ts <= new Date('2026-12-25T07:00:00').getTime());
+  // manual mode / zero salary never add anything
+  s.settings.salaryAuto = false; assert.equal(M.dueSalaries(s, dec2).tx.length, 0);
+  s.settings.salaryAuto = true; s.settings.salary = 0; assert.equal(M.dueSalaries(s, dec2).tx.length, 0);
+});
+
+test('automatic salary: day 31 falls on the last day of short months; catch-up capped at 12 months; manual entry blocks the auto one', () => {
+  assert.equal(M.salaryDueDate('2027-02', 31), '2027-02-28'); assert.equal(M.salaryDueDate('2028-02', 31), '2028-02-29'); assert.equal(M.salaryDueDate('2026-04', 31), '2026-04-30');
+  const s = M.defaultState();
+  Object.assign(s.settings, { salary: 100, payday: 1, salaryAuto: true, salaryLast: '2020-01' });
+  assert.equal(M.dueSalaries(s, new Date('2026-12-02T10:00:00').getTime()).tx.length, 12);
+  s.settings.salaryLast = '2026-10';
+  s.tx.push({ id: 'm', kind: 'income', amount: 100, ts: Date.now(), account: 'acc_cash', cat: 'salary', method: 'cash', auto: 'salary-2026-11' });
+  const r = M.dueSalaries(s, new Date('2026-12-02T10:00:00').getTime());
+  assert.deepEqual(r.tx.map((x) => x.auto), ['salary-2026-12'], 'November already added by hand');
+});
+
+test('repair removes duplicate auto-salary entries and bad payday/account settings', () => {
+  const s = M.defaultState();
+  s.settings.payday = 99; s.settings.salaryAccount = 'ghost'; s.settings.salaryLast = 'x';
+  const mk = (id) => ({ id, kind: 'income', amount: 5, ts: Date.now(), account: 'acc_cash', cat: 'salary', method: 'cash', auto: 'salary-2026-12' });
+  s.tx = [mk('a'), mk('b')];
+  const r = M.repair(s);
+  assert.equal(r.state.tx.length, 1); assert.equal(r.state.settings.payday, 25); assert.equal(r.state.settings.salaryAccount, ''); assert.equal(r.state.settings.salaryLast, '');
+});
+
+test('custom categories: grouped, counted in the right plan bucket, repaired, survive repair of transactions', () => {
+  const s = M.defaultState();
+  const ts = new Date('2026-11-05T10:00:00').getTime();
+  s.categories = [
+    { id: 'c1', name: 'Gopay top-up fee', kind: 'expense', bucket: 'fun', group: 'ewallet' },
+    { id: 'c2', name: 'Cashback', kind: 'income', group: 'ewallet' },
+    { id: 'bad', name: '  ', kind: 'expense' }, { id: 'c3', name: 'X', kind: 'expense', bucket: 'nonsense', group: 'moon' },
+  ];
+  s.tx = [
+    { id: 't1', kind: 'expense', amount: 7500, ts, account: 'acc_cash', cat: 'c1', method: 'cash' },
+    { id: 't2', kind: 'income', amount: 3000, ts, account: 'acc_cash', cat: 'c2', method: 'cash' },
+    { id: 't3', kind: 'expense', amount: 100, ts, account: 'acc_cash', cat: 'c2', method: 'cash' },   // income category used on an expense -> Other
+  ];
+  const r = M.repair(s);
+  assert.equal(r.state.categories.length, 3, 'blank-named category dropped'); assert.equal(r.state.categories[2].bucket, 'needs'); assert.equal(r.state.categories[2].group, '');
+  assert.equal(r.state.tx[0].cat, 'c1'); assert.equal(r.state.tx[1].cat, 'c2'); assert.equal(r.state.tx[2].cat, 'other');
+  const m = M.monthSummary(r.state, '2026-11');
+  assert.equal(m.buckets.fun, 7500); assert.equal(m.byCat.c1, 7500); assert.equal(m.incomeByCat.c2, 3000);
+  assert.equal(M.catBucket('c1', r.state), 'fun'); assert.equal(M.catBucket('food', r.state), 'needs');
+  assert.ok(M.CATEGORIES.some((c) => c.group === 'bank') && M.INCOME_GROUP.interest === 'bank', 'built-in bank categories exist');
+});
+
 console.log(`\n${passed} tests passed` + (process.exitCode ? ' — SOME FAILED' : ''));

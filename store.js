@@ -129,6 +129,30 @@
   S.deleteDebt = (id) => commit((s) => { s.debts = s.debts.filter((d) => d.id !== id); });
   S.payDebt = (id, amount, account, ts) => commit((s) => { const d = s.debts.find((x) => x.id === id); if (d) d.payments.push({ id: U.uid('pay'), amount, account: account || null, ts }); });
 
+  /* categories (user-created) */
+  S.addCategory = (c) => commit((s) => { const cat = { id: U.uid('c'), name: c.name, kind: c.kind, bucket: c.kind === 'expense' ? c.bucket || 'needs' : '', group: c.group || '' }; s.categories.push(cat); return cat; });
+  S.updateCategory = (id, patch) => commit((s) => { const c = s.categories.find((x) => x.id === id); if (c) Object.assign(c, patch); });
+  S.deleteCategory = (id) => commit((s) => { s.tx.forEach((t) => { if (t.cat === id) t.cat = 'other'; }); s.categories = s.categories.filter((c) => c.id !== id); });
+
+  /* salary & payday */
+  S.setSalaryConfig = (cfg) => commit((s) => {
+    const st = s.settings;
+    const wasAuto = st.salaryAuto;
+    st.salary = cfg.salary; st.payday = cfg.payday; st.salaryAccount = cfg.account || ''; st.salaryAuto = !!cfg.auto;
+    if (st.salaryAuto && (!wasAuto || !st.salaryLast)) {
+      // starting now: this month counts as handled if payday already passed, so nothing is back-filled
+      const today = U.dayKey(Date.now()); const cur = today.slice(0, 7);
+      st.salaryLast = M.salaryDueDate(cur, st.payday) <= today ? cur : U.addMonths(cur, -1);
+    }
+  });
+  /** Adds any salary that is due. Returns the number of entries added. */
+  S.runSalary = (now) => {
+    const r = M.dueSalaries(state, now || Date.now());
+    if (!r.tx.length && r.last === state.settings.salaryLast) return 0;
+    commit((s) => { r.tx.forEach((x) => s.tx.push(x)); s.settings.salaryLast = r.last; });
+    return r.tx.length;
+  };
+
   /* settings */
   S.setSetting = (k, v) => commit((s) => { s.settings[k] = v; });
 

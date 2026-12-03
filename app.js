@@ -91,6 +91,15 @@
 
     if (!S.get().settings.onboarded) F.welcomeSheet();
 
+    // automatic salary: add anything due on boot, when the app comes back to the foreground, and every 30 min
+    const salaryCheck = safe(() => {
+      const n = S.runSalary(Date.now());
+      if (n) ui.toast(t('salary_added', { amount: ui.money(S.get().settings.salary) }));
+    }, 'salary');
+    salaryCheck();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') salaryCheck(); });
+    setInterval(salaryCheck, 30 * 60 * 1000);
+
     // the diagnostics agent checks the app quietly once a day
     try {
       let last = 0;

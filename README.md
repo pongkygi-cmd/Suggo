@@ -26,6 +26,8 @@ If a file is missing, Sugo shows which one instead of a blank page.
 | --- | --- |
 | **Home** | Total balance (tap to split by bank / e-wallet / cash), today's expense with a daily spend limit meter, savings, wish list, AI health chip, debts. Quick actions: **Add**, **Transfer**, **Request**. |
 | **Daily tracking** | Income & expense with payment method **Cash / Debit / QR / Bank transfer + your own methods**, category, account, date & time. |
+| **Categories** | Built-in categories plus **your own** (expense or income), grouped under **Bank / E-wallet / Cash** and mapped to a plan bucket (needs / fun / charity). Create them from the category picker ("+ New category…") or manage them in Settings. |
+| **Salary & payday** | Nothing is asked on first launch. Set salary, **payday (day of month)** and **Manual** or **Automatic** in Settings. Automatic adds your salary as income on every payday (starting from the next one, catches up missed paydays, never duplicates). Day 31 = last day of short months. |
 | **Balances** | Any number of accounts – banks, e-wallets, cash – added manually. Transfers between them. |
 | **Plan vs real** | Monthly salary × **50 % needs** (rent, food, bills) · **20 % saving** · **15 % emergency** · **10 % charity** · **5 % fun**. Two pie charts (plan vs real) + per-bucket bars for any month. Expense and income category pies too. |
 | **AI analyst** | Scores the month 0–100 → *Healthy / Needs attention / Unhealthy*, lists findings and concrete **how-to-improve** suggestions (amounts included). Also flags daily-limit breaches, debt load (>30 % of income) and overdue debts. |
@@ -62,10 +64,10 @@ serve.js  build-standalone.js               dev server, single-file builder
 ## Tests
 
 ```bash
-npm test                         # 17 unit tests, Node >= 18, no installs
+npm test                         # 20 unit tests, Node >= 18, no installs
 node serve.js 8765 &             # then:
 pip install playwright && python -m playwright install chromium
-python3 e2e.py                   # ~67 browser checks (set CHROME=/path/to/chrome to use an installed browser)
+python3 e2e.py                   # ~86 browser checks (set CHROME=/path/to/chrome to use an installed browser)
 npm run build                    # regenerate sugo-standalone.html after editing code
 ```
 

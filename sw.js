@@ -1,5 +1,5 @@
 /* Sugo service worker – cache-first app shell so the app works offline. Bump CACHE on every release. */
-const CACHE = 'sugo-v1.0.1';
+const CACHE = 'sugo-v1.0.2';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'style.css', 'icon.svg',
   'util.js', 'i18n.js', 'model.js', 'analyst.js', 'store.js', 'charts.js', 'ui.js', 'flows.js',
   'views-main.js', 'views-chart-settings.js', 'diagnostics.js', 'app.js'];

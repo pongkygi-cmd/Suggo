@@ -29,8 +29,9 @@ with sync_playwright() as p:
 
     pg.goto(URL); pg.wait_for_timeout(400)
     check('welcome sheet shows on first run', pg.locator('.sheet').count() == 1)
-    pg.fill('.sheet [name=amount]', '8.000.000'); sheet_submit(); pg.wait_for_timeout(200)
-    check('salary saved from welcome (Indonesian number format)', state()['settings']['salary'] == 8000000 and state()['settings']['onboarded'])
+    check('welcome does NOT ask for the monthly salary', pg.locator('.sheet [name=amount]').count() == 0 and 'salary' not in pg.inner_text('.sheet').lower().replace('salary and payday can be set later', ''))
+    sheet_submit(); pg.wait_for_timeout(200)
+    check('start fresh: onboarded, salary still unset', state()['settings']['onboarded'] and state()['settings']['salary'] == 0 and pg.locator('.sheet').count() == 0)
     check('fresh home shows zero balance', 'Rp. 0' in view())
 
     # accounts
@@ -124,6 +125,56 @@ with sync_playwright() as p:
     check('wish saved with motivation image', w['name'] == 'Cineli bike' and w['image'].startswith('data:image/jpeg;base64,') and pg.locator('.wish-img').count() == 1)
     pg.click('[data-act=openWish]'); pg.fill('.sheet [name=amount]', '1000000'); sheet_submit(); pg.wait_for_timeout(100)
     check('wish contribution shows 20%', '80% to go' in view())
+
+    # ---- custom categories (grouped by bank / e-wallet) ----
+    route('home'); pg.click('[data-bar=add]')
+    opts = pg.evaluate("[...document.querySelectorAll('.sheet [name=cat] optgroup')].map(g => g.label)")
+    check('category picker has a Bank group (built-in bank fee)', 'Bank' in opts, opts)
+    pg.select_option('.sheet [name=cat]', '__new')
+    check('"+ New category" opens the category form', pg.locator('.overlay').count() == 2 and 'New category' in pg.inner_text('.overlay >> nth=1'))
+    pg.fill('.overlay >> nth=1 >> [name=name]', 'Gopay top-up fee'); pg.click('.overlay >> nth=1 >> [data-seg=group] [data-v=ewallet]'); pg.click('.overlay >> nth=1 >> [data-seg=bucket] [data-v=fun]')
+    pg.click('.overlay >> nth=1 >> button[type=submit]'); pg.wait_for_timeout(150)
+    check('new category is selected and listed under E-wallet', pg.evaluate("document.querySelector('.sheet [name=cat] option:checked').textContent") == 'Gopay top-up fee' and 'E-wallet' in pg.evaluate("[...document.querySelectorAll('.sheet [name=cat] optgroup')].map(g => g.label)"))
+    pg.fill('.sheet [name=amount]', '2500'); pg.select_option('.sheet [name=account]', acc['Gopay']); sheet_submit(); pg.wait_for_timeout(120)
+    cc = state()['categories']
+    check('custom category stored with group + plan bucket and used by the transaction', len(cc) == 1 and cc[0]['group'] == 'ewallet' and cc[0]['bucket'] == 'fun' and state()['tx'][-1]['cat'] == cc[0]['id'])
+    pg.click('[data-bar=add]'); pg.click('.sheet [data-seg=kind] [data-v=income]')
+    pg.select_option('.sheet [name=cat]', '__new'); pg.fill('.overlay >> nth=1 >> [name=name]', 'Cashback'); pg.click('.overlay >> nth=1 >> [data-seg=group] [data-v=ewallet]')
+    check('income category form has no plan-bucket picker', pg.locator('.overlay >> nth=1 >> [data-seg=bucket]').count() == 0)
+    pg.click('.overlay >> nth=1 >> button[type=submit]'); pg.wait_for_timeout(100); pg.click('.overlay >> nth=0 >> [data-close]')
+    check('income custom category saved', any(c['kind'] == 'income' and c['name'] == 'Cashback' for c in state()['categories']))
+    route('settings'); check('settings lists custom categories', 'Gopay top-up fee' in view() and 'Cashback' in view())
+    pg.click('[data-act=editCat] >> nth=0'); pg.fill('.sheet [name=name]', 'Top-up fee'); sheet_submit(); pg.wait_for_timeout(100)
+    check('category can be renamed (transactions follow)', any(c['name'] == 'Top-up fee' for c in state()['categories']))
+    pg.click('[data-act=editCat] >> nth=0'); pg.click('.sheet [data-del]'); pg.click('.overlay >> nth=1 >> button[type=submit]'); pg.wait_for_timeout(120)
+    check('deleting a category moves its transactions to Other', all(c['name'] != 'Top-up fee' for c in state()['categories']) and state()['tx'][-1]['cat'] == 'other')
+    route('home')
+
+    # ---- salary & payday (manual or automatic) ----
+    route('settings'); pg.click('[data-act=salary] >> nth=0')
+    pg.fill('.sheet [name=amount]', '8.000.000'); pg.fill('.sheet [name=payday]', '99'); pg.select_option('.sheet [name=account]', acc['BCA']); sheet_submit()
+    check('invalid payday rejected', pg.locator('.sheet .err').is_visible())
+    pg.fill('.sheet [name=payday]', '1'); pg.click('.sheet [data-seg=mode] [data-v=auto]')
+    check('automatic mode shows its explanation', pg.locator('.sheet [data-autohint]').is_visible())
+    sheet_submit(); pg.wait_for_timeout(150)
+    stt = state()['settings']; ntx = len(state()['tx'])
+    check('salary amount, payday and auto mode saved', stt['salary'] == 8000000 and stt['payday'] == 1 and stt['salaryAuto'] and stt['salaryAccount'] == acc['BCA'] and 'day 1' in view())
+    check('enabling does not back-fill (payday already passed this month)', len(state()['tx']) == ntx and stt['salaryLast'] == pg.evaluate("Sugo.util.monthKey(Date.now())"))
+    before = bal('BCA')
+    added = pg.evaluate("(() => { const d = new Date(); d.setMonth(d.getMonth() + 1, 2); d.setHours(10, 0, 0, 0); return Sugo.store.runSalary(d.getTime()); })()")
+    after = bal('BCA'); autotx = [t for t in state()['tx'] if t.get('auto')]
+    check('next payday: salary is added automatically to the chosen account', added == 1 and after == before + 8000000 and len(autotx) == 1 and autotx[0]['cat'] == 'salary')
+    again = pg.evaluate("(() => { const d = new Date(); d.setMonth(d.getMonth() + 1, 2); d.setHours(11, 0, 0, 0); return Sugo.store.runSalary(d.getTime()); })()")
+    check('running the payday check again never duplicates', again == 0 and len([t for t in state()['tx'] if t.get('auto')]) == 1)
+    # manual mode + "add now"
+    pg.click('[data-act=salary] >> nth=0'); pg.click('.sheet [data-seg=mode] [data-v=manual]'); sheet_submit(); pg.wait_for_timeout(100)
+    check('can switch back to manual', not state()['settings']['salaryAuto'])
+    pg.click('[data-act=salary] >> nth=0'); pg.click('.sheet [data-addnow]'); pg.wait_for_timeout(150)
+    nowkey = 'salary-' + pg.evaluate("Sugo.util.monthKey(Date.now())")
+    check('"Add this month\'s salary now" creates an income entry', any(t.get('auto') == nowkey and t['amount'] == 8000000 for t in state()['tx']))
+    pg.click('[data-act=salary] >> nth=0'); pg.click('.sheet [data-addnow]'); pg.wait_for_timeout(100)
+    check('adding this month\'s salary twice is blocked', len([t for t in state()['tx'] if t.get('auto') == nowkey]) == 1)
+    pg.click('.sheet [data-close]'); route('home')
 
     # analytics page
     route('chart')

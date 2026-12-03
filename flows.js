@@ -19,7 +19,6 @@
     const s = S.get();
     const edit = !!tx;
     const cur = tx || Object.assign({ kind: 'expense', amount: '', cat: 'food', note: '', method: 'cash', account: s.accounts[0].id, ts: Date.now() }, preset || {});
-    const catOpts = (kind) => (kind === 'expense' ? M.CATEGORIES.map((c) => ({ value: c.id, label: ui.catName(c.id) })) : M.INCOME_CATS.map((c) => ({ value: c, label: ui.incomeCatName(c) })));
     ui.sheet({
       title: edit ? t('edit_tx') : t('add_tx'),
       submit: t('save'),
@@ -33,7 +32,13 @@
         ${edit ? delButton() : ''}`,
       onMount(f, close) {
         const e = f.elements;
-        const fillCats = (kind, sel) => { e.cat.innerHTML = ui.options(catOpts(kind), sel); };
+        let lastCat = cur.cat;
+        const fillCats = (kind, sel) => { e.cat.innerHTML = F.catOptionsHtml(kind, sel); if (e.cat.value !== sel) e.cat.selectedIndex = 0; lastCat = e.cat.value; };
+        e.cat.addEventListener('change', () => {
+          if (e.cat.value !== '__new') { lastCat = e.cat.value; return; }
+          e.cat.value = lastCat;
+          F.categorySheet(null, e.kind.value, (c) => fillCats(e.kind.value, c.id));
+        });
         const fillMethods = () => {
           const box = f.querySelector('[data-methods]');
           const val = e.method.value;
@@ -60,6 +65,52 @@
         if (!Number.isFinite(ts)) return t('err_date');
         const data = { kind: e.kind.value, amount: U.round2(amount), cat: e.cat.value, note: e.note.value.trim(), method: e.method.value, account: e.account.value, ts };
         if (edit) S.updateTx(tx.id, data); else S.addTx(data);
+        ui.toast(t('saved'));
+        return true;
+      },
+    });
+  };
+
+  /* ---------- categories (built-in + user-created, grouped by Bank / E-wallet / Cash) ---------- */
+  F.catOptionsHtml = function (kind, sel) {
+    const s = S.get();
+    const items = kind === 'expense'
+      ? M.CATEGORIES.map((c) => ({ id: c.id, label: ui.catName(c.id), group: c.group || '' }))
+      : M.INCOME_CATS.map((c) => ({ id: c, label: ui.incomeCatName(c), group: M.INCOME_GROUP[c] || '' }));
+    s.categories.filter((c) => c.kind === kind).forEach((c) => items.push({ id: c.id, label: c.name, group: c.group || '' }));
+    let html = '';
+    [''].concat(M.CATEGORY_GROUPS).forEach((g) => {
+      const list = items.filter((i) => i.group === g);
+      if (!list.length) return;
+      const opts = list.map((i) => `<option value="${esc(i.id)}"${i.id === sel ? ' selected' : ''}>${esc(i.label)}</option>`).join('');
+      html += g ? `<optgroup label="${esc(t('acc_' + g))}">${opts}</optgroup>` : opts;
+    });
+    return html + `<option value="__new">${esc(t('new_category'))}</option>`;
+  };
+
+  F.categorySheet = function (cat, kind, onDone) {
+    const edit = !!cat;
+    const k = edit ? cat.kind : kind;
+    ui.sheet({
+      title: edit ? t('edit_category') : t('add_category') + ' · ' + t(k === 'expense' ? 'expense' : 'income'),
+      submit: t('save'),
+      html: `${ui.field(t('name'), `<input name="name" maxlength="24" autocomplete="off" value="${esc(edit ? cat.name : '')}">`)}
+        ${k === 'expense' ? `<div class="fld"><span>${esc(t('counts_as'))}</span>${ui.seg('bucket', M.CUSTOM_BUCKETS.map((b) => ({ value: b, label: t('b_' + b) })), edit ? cat.bucket : 'needs')}</div>` : ''}
+        <div class="fld"><span>${esc(t('group'))}</span>${ui.seg('group', [{ value: '', label: t('no_group') }].concat(M.CATEGORY_GROUPS.map((g) => ({ value: g, label: t('acc_' + g) }))), edit ? cat.group : '')}</div>
+        ${edit ? delButton() : ''}`,
+      onMount(f, close) {
+        const del = f.querySelector('[data-del]');
+        if (del) del.addEventListener('click', () => ui.confirm(t('delete'), t('confirm_delete_cat'), t('delete'), () => { S.deleteCategory(cat.id); close(); ui.toast(t('deleted')); }));
+      },
+      onSubmit(f) {
+        const e = f.elements;
+        const name = e.name.value.trim();
+        if (!name) return t('err_name');
+        const dup = S.get().categories.some((c) => c.kind === k && c.id !== (cat && cat.id) && c.name.toLowerCase() === name.toLowerCase());
+        if (dup) return t('err_cat_exists');
+        const data = { name, kind: k, bucket: k === 'expense' ? e.bucket.value : '', group: e.group.value };
+        if (edit) S.updateCategory(cat.id, data);
+        else { const c = S.addCategory(data); if (onDone) onDone(c); }
         ui.toast(t('saved'));
         return true;
       },
@@ -339,17 +390,42 @@
     });
   };
 
-  /* ---------- salary + first-run ---------- */
+  /* ---------- salary & payday + first-run ---------- */
   F.salarySheet = function () {
     const s = S.get();
+    const st = s.settings;
     ui.sheet({
-      title: t('monthly_salary'), submit: t('save'),
-      html: `<p class="muted">${esc(t('salary_hint'))}</p>${amountField(s.settings.salary || '', t('monthly_salary'))}`,
+      title: t('salary_payday'), submit: t('save'),
+      html: `<p class="muted">${esc(t('salary_hint'))}</p>
+        ${amountField(st.salary || '', t('monthly_salary'))}
+        ${ui.field(t('payday'), `<input name="payday" type="number" inputmode="numeric" min="1" max="31" step="1" value="${esc(st.payday)}">`)}
+        <div class="fld"><span>${esc(t('salary_mode'))}</span>${ui.seg('mode', [{ value: 'manual', label: t('salary_manual') }, { value: 'auto', label: t('salary_auto') }], st.salaryAuto ? 'auto' : 'manual')}</div>
+        <p class="muted" data-autohint ${st.salaryAuto ? '' : 'hidden'}>${esc(t('salary_auto_hint'))}</p>
+        ${ui.field(t('salary_account'), `<select name="account">${ui.accountOptions(st.salaryAccount || s.accounts[0].id)}</select>`)}
+        <button type="button" class="btn ghost block" data-addnow>${esc(t('salary_add_now'))}</button>`,
+      onMount(f, close) {
+        const e = f.elements;
+        ui.wireSeg(f, 'mode', (m) => { f.querySelector('[data-autohint]').hidden = m !== 'auto'; });
+        f.querySelector('[data-addnow]').addEventListener('click', () => {
+          const amount = U.parseAmount(e.amount.value);
+          if (!(amount > 0)) { f.querySelector('.err').textContent = t('err_amount'); f.querySelector('.err').hidden = false; return; }
+          const mk = U.monthKey(Date.now());
+          if (S.get().tx.some((x) => x.auto === 'salary-' + mk)) { ui.toast(t('salary_exists')); return; }
+          S.addTx({ kind: 'income', amount: U.round2(amount), cat: 'salary', note: '', method: 'transfer', account: e.account.value, ts: Date.now(), auto: 'salary-' + mk });
+          ui.toast(t('salary_added', { amount: ui.money(amount) }));
+          close();
+        });
+      },
       onSubmit(f) {
-        const raw = f.elements.amount.value.trim();
-        const v = raw === '' ? 0 : U.parseAmount(raw);
-        if (!(v >= 0)) return t('err_amount');
-        S.setSetting('salary', U.round2(v));
+        const e = f.elements;
+        const raw = e.amount.value.trim();
+        const salary = raw === '' ? 0 : U.parseAmount(raw);
+        if (!(salary >= 0)) return t('err_amount');
+        const payday = Math.round(Number(e.payday.value));
+        const auto = e.mode.value === 'auto';
+        if (!(payday >= 1 && payday <= 31)) return t('err_payday');
+        if (auto && !(salary > 0)) return t('err_amount');
+        S.setSalaryConfig({ salary: U.round2(salary), payday, auto, account: e.account.value });
         ui.toast(t('saved'));
         return true;
       },
@@ -357,26 +433,17 @@
   };
 
   F.welcomeSheet = function () {
-    const sh = ui.sheet({
+    return ui.sheet({
       title: t('welcome_title'), submit: t('start_fresh'),
-      noFocus: false,
       html: `<p class="muted">${esc(t('welcome_text'))}</p>
         ${ui.seg('lang', [{ value: 'en', label: 'English' }, { value: 'id', label: 'Bahasa Indonesia' }], S.get().settings.lang)}
-        ${amountField('', t('monthly_salary'))}
         <button type="button" class="btn ghost block" data-demo>${esc(t('load_demo'))}</button>`,
       onMount(f, close) {
         ui.wireSeg(f, 'lang', (l) => { S.setSetting('lang', l); root.Sugo.i18n.setLang(l); });
         f.querySelector('[data-demo]').addEventListener('click', () => { S.replace(M.demoState(Date.now())); root.Sugo.i18n.setLang(S.get().settings.lang); close(); });
       },
-      onSubmit(f) {
-        const raw = f.elements.amount.value.trim();
-        const v = raw === '' ? 0 : U.parseAmount(raw);
-        if (!(v >= 0)) return t('err_amount');
-        S.commit((s) => { s.settings.salary = U.round2(v); s.settings.onboarded = true; });
-        return true;
-      },
+      onSubmit() { S.commit((s) => { s.settings.onboarded = true; }); return true; },
     });
-    return sh;
   };
 
   root.Sugo.flows = F;

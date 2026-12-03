@@ -1,6 +1,6 @@
 {
   "name": "sugo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Sugo – money monitoring app with an AI analyst, 50/20/15/10/5 plan, savings, wish list and debt tracking. No dependencies.",
   "private": true,
   "license": "MIT",

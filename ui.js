@@ -84,8 +84,9 @@
     if (!m) return id || '';
     return m.builtin ? t('m_' + m.id) : m.name;
   };
-  ui.catName = (id) => t('cat_' + id);
-  ui.incomeCatName = (id) => t('inc_' + id);
+  const customName = (id) => { const c = S.get().categories.find((x) => x.id === id); return c ? c.name : null; };
+  ui.catName = (id) => customName(id) || t('cat_' + id);
+  ui.incomeCatName = (id) => customName(id) || t('inc_' + id);
   ui.pct = (n) => Math.round(n) + '%';
 
   /** Format finding params: keys ending in "Amt" are money. */

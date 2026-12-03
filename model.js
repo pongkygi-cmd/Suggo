@@ -4,7 +4,7 @@
   const U = (root.Sugo && root.Sugo.util) || require('./util.js');
   const M = {};
 
-  M.VERSION = '1.0.1';
+  M.VERSION = '1.0.2';
   M.SCHEMA = 1;
 
   /* ---- budget plan (the 50/20/15/10/5 rule) ---- */
@@ -19,27 +19,39 @@
     { id: 'transport', bucket: 'needs', icon: 'car' },
     { id: 'health', bucket: 'needs', icon: 'heart' },
     { id: 'education', bucket: 'needs', icon: 'book' },
+    { id: 'bankfee', bucket: 'needs', icon: 'bank', group: 'bank' },
     { id: 'other', bucket: 'needs', icon: 'tag' },
     { id: 'coffee', bucket: 'fun', icon: 'cup' },
     { id: 'shopping', bucket: 'fun', icon: 'bag' },
     { id: 'entertainment', bucket: 'fun', icon: 'film' },
     { id: 'charity', bucket: 'charity', icon: 'gift' },
   ];
-  M.INCOME_CATS = ['salary', 'freelance', 'bonus', 'gift', 'other'];
+  M.INCOME_CATS = ['salary', 'freelance', 'bonus', 'gift', 'interest', 'other'];
+  M.INCOME_GROUP = { interest: 'bank' };
+  M.CATEGORY_GROUPS = ['bank', 'ewallet', 'cash'];
+  M.CUSTOM_BUCKETS = ['needs', 'fun', 'charity'];
   M.ACCOUNT_TYPES = ['bank', 'ewallet', 'cash'];
   M.DEBT_TYPES = ['hutang', 'paylater', 'kpr', 'credit', 'other'];
   M.BUILTIN_METHODS = ['cash', 'debit', 'qr', 'transfer'];
   M.LANGS = ['en', 'id'];
 
   M.catById = (id) => M.CATEGORIES.find((c) => c.id === id);
-  M.catBucket = (id) => (M.catById(id) ? M.catById(id).bucket : 'needs');
+  /** Budget bucket of an expense category (built-in or user-created). Pass the state to resolve custom categories. */
+  M.catBucket = (id, s) => {
+    const b = M.catById(id);
+    if (b) return b.bucket;
+    const c = s && s.categories && s.categories.find((x) => x.id === id);
+    return c && c.bucket ? c.bucket : 'needs';
+  };
+  M.customCat = (s, id) => s.categories.find((c) => c.id === id);
 
   /* ---- default state ---- */
   M.defaultState = () => ({
     v: M.SCHEMA,
-    settings: { lang: 'en', currency: 'Rp.', dailyLimit: 200000, salary: 0, onboarded: false, hideBalance: false, expenseCollapsed: false },
+    settings: { lang: 'en', currency: 'Rp.', dailyLimit: 200000, salary: 0, payday: 25, salaryAuto: false, salaryAccount: '', salaryLast: '', onboarded: false, hideBalance: false, expenseCollapsed: false },
     accounts: [{ id: 'acc_cash', name: 'Cash', type: 'cash', opening: 0 }],
     methods: M.BUILTIN_METHODS.map((id) => ({ id, name: id, builtin: true })),
+    categories: [],
     tx: [],
     pots: [{ id: 'pot_main', name: 'Main', }],
     savingEntries: [],
@@ -74,6 +86,10 @@
     const sal = num(st.salary);
     out.settings.salary = sal >= 0 ? sal : (st.salary !== undefined && bad('settings'), 0);
     out.settings.onboarded = !!st.onboarded;
+    const pd = Math.round(num(st.payday));
+    out.settings.payday = pd >= 1 && pd <= 31 ? pd : (st.payday !== undefined && bad('settings'), 25);
+    out.settings.salaryAuto = !!st.salaryAuto;
+    out.settings.salaryLast = typeof st.salaryLast === 'string' && /^\d{4}-\d{2}$/.test(st.salaryLast) ? st.salaryLast : (st.salaryLast ? (bad('settings'), '') : '');
     out.settings.hideBalance = !!st.hideBalance;
     out.settings.expenseCollapsed = !!st.expenseCollapsed;
 
@@ -92,6 +108,21 @@
     });
     if (!out.accounts.length) { out.accounts.push({ id: 'acc_cash', name: 'Cash', type: 'cash', opening: 0 }); accSet.add('acc_cash'); }
     const firstAcc = out.accounts[0].id;
+    out.settings.salaryAccount = accSet.has(st.salaryAccount) ? st.salaryAccount : (st.salaryAccount ? (bad('settings'), '') : '');
+
+    // user-created categories
+    const catSet = new Set(M.CATEGORIES.map((k) => k.id).concat(M.INCOME_CATS));
+    out.categories = [];
+    arr(raw.categories, 'categories').forEach((c) => {
+      if (!c || typeof c !== 'object') return bad('categories');
+      const name = String(c.name == null ? '' : c.name).trim().slice(0, 24);
+      if (!name) return bad('categories');
+      const kind = c.kind === 'income' ? 'income' : 'expense';
+      const cat = { id: c.id, name, kind, bucket: kind === 'expense' ? (M.CUSTOM_BUCKETS.includes(c.bucket) ? c.bucket : (bad('categories'), 'needs')) : '', group: M.CATEGORY_GROUPS.includes(c.group) ? c.group : '' };
+      uniq(catSet, cat, 'c');
+      out.categories.push(cat);
+    });
+    const validCat = (kind, id) => (kind === 'expense' ? !!M.catById(id) : M.INCOME_CATS.includes(id)) || out.categories.some((c) => c.id === id && c.kind === kind);
 
     // payment methods (built-ins always present, custom ones kept)
     const methodSet = new Set(M.BUILTIN_METHODS);
@@ -107,6 +138,7 @@
 
     // transactions
     const txSet = new Set();
+    const autoSeen = new Set();
     out.tx = [];
     arr(raw.tx, 'tx').forEach((x) => {
       if (!x || typeof x !== 'object') return bad('tx_removed');
@@ -121,9 +153,12 @@
         t.account = x.account; t.to = x.to;
       } else {
         t.account = accSet.has(x.account) ? x.account : (bad('tx_ref'), firstAcc);
-        const cats = x.kind === 'expense' ? M.CATEGORIES.map((k) => k.id) : M.INCOME_CATS;
-        t.cat = cats.includes(x.cat) ? x.cat : (bad('tx_field'), 'other');
+        t.cat = validCat(x.kind, x.cat) ? x.cat : (bad('tx_field'), 'other');
         t.method = methodSet.has(x.method) ? x.method : (bad('tx_ref'), 'cash');
+      }
+      if (typeof x.auto === 'string' && x.auto) {
+        if (autoSeen.has(x.auto)) return bad('tx_removed');   // duplicate auto-salary entry
+        autoSeen.add(x.auto); t.auto = x.auto.slice(0, 24);
       }
       uniq(txSet, t, 'tx');
       out.tx.push(t);
@@ -254,6 +289,30 @@
   M.isOverdue = (d, todayKey) => !!d.due && M.debtRemaining(d) > 0 && d.due < todayKey;
   M.daysInMonth = (mk) => { const [y, m] = mk.split('-').map(Number); return new Date(y, m, 0).getDate(); };
 
+  /* ---- automatic salary on payday ---- */
+  M.salaryDueDate = (mk, day) => mk + '-' + U.pad(Math.min(Math.max(1, day), M.daysInMonth(mk)));
+  /** Salary entries that are due now (never duplicates; catches up missed paydays, max 12 months). */
+  M.dueSalaries = (s, now) => {
+    const st = s.settings;
+    const out = { tx: [], last: st.salaryLast };
+    if (!st.salaryAuto || !(st.salary > 0) || !(st.payday >= 1 && st.payday <= 31)) return out;
+    const today = U.dayKey(now);
+    const cur = today.slice(0, 7);
+    const acc = s.accounts.some((a) => a.id === st.salaryAccount) ? st.salaryAccount : s.accounts[0].id;
+    let mk = st.salaryLast ? U.addMonths(st.salaryLast, 1) : cur;
+    const earliest = U.addMonths(cur, -11);
+    if (mk < earliest) mk = earliest;
+    for (; mk <= cur; mk = U.addMonths(mk, 1)) {
+      const due = M.salaryDueDate(mk, st.payday);
+      if (due > today) break;
+      out.last = mk;
+      const key = 'salary-' + mk;
+      if (s.tx.some((t) => t.auto === key)) continue;
+      out.tx.push({ id: U.uid('tx'), kind: 'income', amount: st.salary, cat: 'salary', note: '', method: 'transfer', account: acc, ts: Math.min(U.tsFrom(due, '08:00'), now), auto: key });
+    }
+    return out;
+  };
+
   /** Everything the analyst and charts need for one month. */
   M.monthSummary = (s, mk) => {
     const tx = M.txOfMonth(s, mk);
@@ -266,7 +325,7 @@
       if (t.kind === 'income') { income += t.amount; incomeByCat[t.cat] = (incomeByCat[t.cat] || 0) + t.amount; }
       else if (t.kind === 'expense') {
         expense += t.amount; byCat[t.cat] = (byCat[t.cat] || 0) + t.amount;
-        b[M.catBucket(t.cat)] += t.amount;
+        b[M.catBucket(t.cat, s)] += t.amount;
         const k = U.dayKey(t.ts); perDay[k] = (perDay[k] || 0) + t.amount;
       }
     });
@@ -292,6 +351,8 @@
     const between = (a, b) => Math.round((a + rnd() * (b - a)) / 1000) * 1000;
     const s = M.defaultState();
     s.settings.onboarded = true; s.settings.salary = 8000000; s.settings.dailyLimit = 200000;
+    s.settings.payday = 1; s.settings.salaryAuto = true; s.settings.salaryAccount = 'acc_bca'; s.settings.salaryLast = U.monthKey(now);
+    s.categories = [{ id: 'c_gopayfee', name: 'Gopay top-up fee', kind: 'expense', bucket: 'needs', group: 'ewallet' }];
     s.accounts = [
       { id: 'acc_bca', name: 'BCA', type: 'bank', opening: 4200000 },
       { id: 'acc_sea', name: 'SEA Bank', type: 'bank', opening: 1800000 },
@@ -325,6 +386,7 @@
       sv('pot_sea', 1200000, 'saving', 'Monthly saving', 4);
       sv('pot_sea', 600000, 'emergency', 'Emergency fund', 4);
     }
+    s.tx.filter((x) => x.cat === 'salary').forEach((x) => { x.auto = 'salary-' + U.monthKey(x.ts); });
     s.savingEntries.push({ id: U.uid('sv'), pot: 'pot_cash', amount: 250000, bucket: 'saving', account: null, note: 'Cash jar', ts: at(20, 9, 0) });
     s.wishes = [
       { id: U.uid('wish'), name: 'Cineli bike', target: 5000000, note: 'ShopeePay', image: '', contribs: [{ id: U.uid('pay'), amount: 1500000, ts: at(30, 9, 0), account: null }, { id: U.uid('pay'), amount: 500000, ts: at(10, 9, 0), account: null }] },

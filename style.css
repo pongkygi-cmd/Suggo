@@ -184,3 +184,9 @@ h1, h2, h3, h4, p { margin: 0; }
 
 .row2 .tile-num { font-size: clamp(18px, 5.2vw, 22px); }
 .wish:not(.hero) .wish-img, .wish:not(.hero) .wish-ph { height: auto; min-height: 110px; align-self: stretch; }
+
+/* sheet form fit on small phones (iOS date/time inputs have an intrinsic width) */
+.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.two > *, .fld { min-width: 0; }
+.fld input[type=date], .fld input[type=time], .fld input[type=number] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; text-align: left; display: block; }
+.fld input::-webkit-date-and-time-value { text-align: left; }

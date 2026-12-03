@@ -154,9 +154,17 @@
           <button class="btn ghost" data-act="undo"${undo ? '' : ' disabled'}>${ui.icon('undo', 16)} ${esc(t('undo_fix'))}</button></div>
           ${undo ? `<p class="muted">${esc(t('undo_info', { time: U.timeKey(undo.ts), n: (undo.applied || []).length }))}</p>` : `<p class="muted">${esc(t('undo_none'))}</p>`}</section>
 
+        <section class="card dark-card set"><h3>${esc(t('salary_payday'))}</h3>
+          <div class="base-row"><span>${esc(t('monthly_salary'))}: <b>${esc(s.settings.salary > 0 ? ui.money(s.settings.salary) : t('salary_not_set'))}</b></span></div>
+          <div class="base-row"><span>${esc(t('payday'))}: <b>${esc(t('payday_day', { n: s.settings.payday }))}</b> · ${esc(t(s.settings.salaryAuto ? 'salary_auto' : 'salary_manual'))}</span></div>
+          <button class="btn ghost block" data-act="salary">${ui.icon('edit', 16)} ${esc(t('salary_payday'))}</button></section>
+
+        <section class="card dark-card set"><h3>${esc(t('categories'))}</h3><p class="muted">${esc(t('categories_hint'))}</p>
+          <div class="pot-list">${s.categories.length ? s.categories.map((c) => `<button class="pot" data-act="editCat" data-id="${esc(c.id)}"><span class="ico" style="background:${c.kind === 'income' ? '#d4f545' : M.BUCKET_COLORS[c.bucket] || '#94c9dc'}">${ui.icon(c.kind === 'income' ? 'brief' : 'tag', 18)}</span><b>${esc(c.name)}</b><span>${esc(c.kind === 'income' ? t('income') : t('b_' + c.bucket))}${c.group ? ' · ' + esc(t('acc_' + c.group)) : ''}</span></button>`).join('') : `<p class="muted">${esc(t('no_custom_cats'))}</p>`}</div>
+          <div class="two"><button class="btn ghost" data-act="addCat" data-k="expense">${esc(t('add_expense_cat'))}</button><button class="btn ghost" data-act="addCat" data-k="income">${esc(t('add_income_cat'))}</button></div></section>
+
         <section class="card dark-card set"><h3>${esc(t('budget'))}</h3>
           <label class="fld"><span>${esc(t('daily_limit'))}</span><input class="inp" inputmode="decimal" value="${esc(s.settings.dailyLimit)}" data-chg="setLimit"></label>
-          <div class="base-row"><span>${esc(t('monthly_salary'))}: <b>${esc(ui.money(s.settings.salary))}</b></span><button class="link" data-act="salary">${esc(t('edit'))}</button></div>
           <button class="btn ghost block" data-act="demo">${esc(t('load_demo'))}</button></section>
       </div>`;
     },
@@ -203,6 +211,8 @@
         if (u) { I.setLang(S.get().settings.lang); st.report = null; ui.toast(t('undone')); } else ui.toast(t('undo_none'));
       },
       salary() { F.salarySheet(); },
+      addCat(el) { F.categorySheet(null, el.dataset.k); },
+      editCat(el) { const c = S.get().categories.find((x) => x.id === el.dataset.id); if (c) F.categorySheet(c); },
       demo() {
         ui.confirm(t('load_demo'), t('demo_warn'), t('load_demo'), () => { S.pushUndo('demo', []); S.replace(M.demoState(Date.now())); I.setLang(S.get().settings.lang); ui.toast(t('saved')); }, false);
       },

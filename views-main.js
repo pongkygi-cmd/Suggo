@@ -16,7 +16,7 @@
   const st = (ui.state = { selDay: U.dayKey(Date.now()), month: U.monthKey(Date.now()), tab: 'plan', showAccounts: false, debtFilter: 'all', showPaid: false, report: null });
 
   const bar = (pct, cls) => `<div class="meter ${cls || ''}"><i style="width:${U.clamp(pct, 0, 100)}%"></i></div>`;
-  const catColor = (cat) => M.BUCKET_COLORS[M.catBucket(cat)] || '#94c9dc';
+  const catColor = (cat) => M.BUCKET_COLORS[M.catBucket(cat, S.get())] || '#94c9dc';
   const txTitle = (x) => {
     if (x.note) return x.note;
     if (x.kind === 'transfer') return t('transfer');

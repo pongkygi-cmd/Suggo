@@ -4,6 +4,15 @@
 
   const en = {
     hide_balance: 'Hide balance', show_balance: 'Show balance', collapse: 'Collapse', expand: 'Expand',
+    new_category: '+ New category…', add_category: 'New category', edit_category: 'Edit category', categories: 'Categories',
+    categories_hint: 'Create your own categories and group them under Bank, E-wallet or Cash. Pick one when you add a transaction.',
+    add_expense_cat: '+ Expense category', add_income_cat: '+ Income category', counts_as: 'Counts as (50/20/15/10/5 plan)', group: 'Group', no_group: 'No group',
+    err_cat_exists: 'That category already exists', confirm_delete_cat: 'Transactions using this category move to "Other". Delete it?', no_custom_cats: 'No custom categories yet.',
+    cat_bankfee: 'Bank admin fee', inc_interest: 'Bank interest',
+    salary_payday: 'Salary & payday', payday: 'Payday (day of month)', payday_day: 'day {n}', salary_mode: 'Add salary', salary_manual: 'Manual', salary_auto: 'Automatic',
+    salary_account: 'Credit to account', salary_added: 'Salary added: {amount}', err_payday: 'Payday must be a day from 1 to 31', salary_exists: 'This month\'s salary is already added',
+    salary_auto_hint: 'Sugo adds your salary as income on every payday, starting from the next one. You can edit or delete the entry anytime.',
+    salary_add_now: 'Add this month\'s salary now', salary_not_set: 'Not set',
     nav_home: 'Home', nav_chart: 'Chart', nav_cashflow: 'Cash flow', nav_settings: 'Settings',
     add: 'Add', transfer: 'Transfer', request: 'Request',
     close: 'Close', save: 'Save', saved: 'Saved', deleted: 'Deleted', delete: 'Delete', edit: 'Edit', back: 'Back', none: 'None',
@@ -86,9 +95,9 @@
     fix_state_reset: 'Data was unreadable – reset', fix_settings: 'Settings repaired', fix_accounts: 'Accounts repaired', fix_methods: 'Payment methods repaired',
     fix_tx_removed: 'Invalid transactions removed', fix_tx_field: 'Transaction fields repaired', fix_tx_ref: 'Transactions re-linked to valid accounts/methods',
     fix_dup_id: 'Duplicate IDs fixed', fix_pots: 'Saving methods repaired', fix_savings_removed: 'Invalid savings removed', fix_savings_fixed: 'Savings entries repaired',
-    fix_wishes: 'Wish list repaired', fix_debts: 'Debts repaired', fix_debts_removed: 'Invalid debts removed',
+    fix_categories: 'Custom categories repaired', fix_wishes: 'Wish list repaired', fix_debts: 'Debts repaired', fix_debts_removed: 'Invalid debts removed',
 
-    welcome_title: 'Welcome to Sugo', welcome_text: 'Track money, stay healthy. Enter your monthly salary to get the 50/20/15/10/5 plan – or try demo data first.', start_fresh: 'Start fresh',
+    welcome_title: 'Welcome to Sugo', welcome_text: 'Track money, stay healthy. Add your accounts and transactions as you go – salary and payday can be set later in Settings. Or try demo data first.', start_fresh: 'Start fresh',
 
     name: 'Name', amount: 'Amount', category: 'Category', note: 'Note', method: 'Payment method', method_name: 'Name', add_method: 'Add new', account: 'Account',
     add_tx: 'Add transaction', edit_tx: 'Edit transaction', edit_transfer: 'Edit transfer', from: 'From', to: 'To',
@@ -104,6 +113,15 @@
 
   const id = {
     hide_balance: 'Sembunyikan saldo', show_balance: 'Tampilkan saldo', collapse: 'Ciutkan', expand: 'Buka',
+    new_category: '+ Kategori baru…', add_category: 'Kategori baru', edit_category: 'Ubah kategori', categories: 'Kategori',
+    categories_hint: 'Buat kategori sendiri dan kelompokkan di Bank, E-wallet atau Tunai. Pilih saat menambah transaksi.',
+    add_expense_cat: '+ Kategori pengeluaran', add_income_cat: '+ Kategori pemasukan', counts_as: 'Dihitung sebagai (rencana 50/20/15/10/5)', group: 'Kelompok', no_group: 'Tanpa kelompok',
+    err_cat_exists: 'Kategori itu sudah ada', confirm_delete_cat: 'Transaksi dengan kategori ini dipindah ke "Lainnya". Hapus?', no_custom_cats: 'Belum ada kategori buatan sendiri.',
+    cat_bankfee: 'Biaya admin bank', inc_interest: 'Bunga bank',
+    salary_payday: 'Gaji & tanggal gajian', payday: 'Tanggal gajian (tiap bulan)', payday_day: 'tanggal {n}', salary_mode: 'Tambah gaji', salary_manual: 'Manual', salary_auto: 'Otomatis',
+    salary_account: 'Masuk ke rekening', salary_added: 'Gaji ditambahkan: {amount}', err_payday: 'Tanggal gajian harus 1 sampai 31', salary_exists: 'Gaji bulan ini sudah ditambahkan',
+    salary_auto_hint: 'Sugo menambah gaji sebagai pemasukan tiap tanggal gajian, mulai dari gajian berikutnya. Catatan bisa diubah atau dihapus kapan saja.',
+    salary_add_now: 'Tambah gaji bulan ini sekarang', salary_not_set: 'Belum diatur',
     nav_home: 'Beranda', nav_chart: 'Grafik', nav_cashflow: 'Arus kas', nav_settings: 'Pengaturan',
     add: 'Tambah', transfer: 'Transfer', request: 'Tagih',
     close: 'Tutup', save: 'Simpan', saved: 'Tersimpan', deleted: 'Dihapus', delete: 'Hapus', edit: 'Ubah', back: 'Kembali', none: 'Tidak ada',
@@ -186,9 +204,9 @@
     fix_state_reset: 'Data tidak terbaca – direset', fix_settings: 'Pengaturan diperbaiki', fix_accounts: 'Rekening diperbaiki', fix_methods: 'Metode pembayaran diperbaiki',
     fix_tx_removed: 'Transaksi tidak valid dihapus', fix_tx_field: 'Isian transaksi diperbaiki', fix_tx_ref: 'Transaksi dihubungkan ulang ke rekening/metode valid',
     fix_dup_id: 'ID ganda diperbaiki', fix_pots: 'Metode tabungan diperbaiki', fix_savings_removed: 'Tabungan tidak valid dihapus', fix_savings_fixed: 'Catatan tabungan diperbaiki',
-    fix_wishes: 'Wish list diperbaiki', fix_debts: 'Hutang diperbaiki', fix_debts_removed: 'Hutang tidak valid dihapus',
+    fix_categories: 'Kategori buatan sendiri diperbaiki', fix_wishes: 'Wish list diperbaiki', fix_debts: 'Hutang diperbaiki', fix_debts_removed: 'Hutang tidak valid dihapus',
 
-    welcome_title: 'Selamat datang di Sugo', welcome_text: 'Catat uang, tetap sehat. Isi gaji bulananmu untuk rencana 50/20/15/10/5 – atau coba data contoh dulu.', start_fresh: 'Mulai baru',
+    welcome_title: 'Selamat datang di Sugo', welcome_text: 'Catat uang, tetap sehat. Tambahkan rekening dan transaksi kapan saja – gaji dan tanggal gajian bisa diatur nanti di Pengaturan. Atau coba data contoh dulu.', start_fresh: 'Mulai baru',
 
     name: 'Nama', amount: 'Jumlah', category: 'Kategori', note: 'Catatan', method: 'Metode pembayaran', method_name: 'Nama', add_method: 'Tambah baru', account: 'Rekening',
     add_tx: 'Tambah transaksi', edit_tx: 'Ubah transaksi', edit_transfer: 'Ubah transfer', from: 'Dari', to: 'Ke',
